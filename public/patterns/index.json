@@ -45,6 +45,13 @@
       "pinned": true
     },
     {
+      "id": "world-paintings",
+      "name": "世界名画",
+      "note": "DouDou · AI 原创",
+      "cover": "wp-01-mona-lisa",
+      "pinned": true
+    },
+    {
       "id": "golden-cat",
       "name": "金渐层",
       "note": "DouDou · AI 原创",
@@ -111,12 +118,6 @@
       "name": "守护甜心",
       "note": "DouDou · AI 原创",
       "cover": "shugo-amu"
-    },
-    {
-      "id": "world-paintings",
-      "name": "世界名画",
-      "note": "DouDou · AI 原创",
-      "cover": "wp-01-mona-lisa"
     }
   ],
   "patterns": [
