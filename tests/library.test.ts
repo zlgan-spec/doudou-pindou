@@ -48,6 +48,10 @@ describe('系列', () => {
     expect(nameInSeries('金渐层伸懒腰', '金渐层')).toBe('金渐层伸懒腰');
     expect(nameInSeries('第五人格 · ', '第五人格')).toBe('第五人格 · ');
     expect(nameInSeries('布偶猫 · 坐', '散装')).toBe('布偶猫 · 坐');
+    expect(nameInSeries('拉布布·橙色', '拉布布')).toBe('橙色');
+    expect(nameInSeries('猫猫星球 土星', '猫猫星球')).toBe('土星');
+    expect(nameInSeries('人民币 100', '货币')).toBe('人民币 100');
+    expect(nameInSeries('王者荣耀 · 貂蝉', '王者荣耀')).toBe('貂蝉');
   });
 
   it('原图只认 refs/ 里的一个文件名；另一个尺寸没写就用主图的，写了用自己的', () => {

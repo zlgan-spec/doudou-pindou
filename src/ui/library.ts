@@ -29,8 +29,14 @@ export function primaryCategory(tags: readonly string[]): string | null {
 
 /** 文件夹里卡片上的名字：以「系列名 · 」开头的去掉这段（「第五人格 · 守夜人」→「守夜人」） */
 export function nameInSeries(name: string, series: string): string {
-  const prefix = `${series} · `;
-  return name.startsWith(prefix) && name.length > prefix.length ? name.slice(prefix.length) : name;
+  // 「系列 · 名字」「系列·名字」「系列 名字」都认：库里三种写法都有（拉布布·橙色、猫猫星球 土星）；没有分隔的（金渐层伸懒腰）不拆
+  if (!series) return name;
+  for (const sep of [' · ', '·', ' ']) {
+    if (!name.startsWith(series + sep)) continue;
+    const rest = name.slice(series.length + sep.length).trim();
+    if (rest && !rest.startsWith('·')) return rest;
+  }
+  return name;
 }
 
 export interface FilterChip { name: string; n: number }

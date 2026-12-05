@@ -31,10 +31,10 @@ function lineCells([x0, y0]: [number, number], [x1, y1]: [number, number]): Arra
   return out;
 }
 
-/** 原图对照：原图里出图的那块（按比例）对应图纸上的哪些格子 */
-/** 图纸名字最多几个字（中文英文都按一个算）。手机上名字框宽度固定，超出的部分显示省略号，点进去整行都给名字 */
+/** 图纸名字最多 20 个字（按输入框的 maxLength 算，表情符号算两个）。手机上名字框宽度固定，超出的部分显示省略号，点进去整行都给名字 */
 const NAME_MAX = 20;
 
+/** 原图对照：原图里出图的那块（按比例）对应图纸上的哪些格子 */
 export interface Reference {
   url: string;
   crop: { x: number; y: number; w: number; h: number };

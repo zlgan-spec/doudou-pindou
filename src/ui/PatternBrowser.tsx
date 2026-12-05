@@ -67,7 +67,7 @@ export function downloadSheet(p: SheetSource): Promise<void> {
 }
 
 /**
- * 大图旁的「下载图纸 / 存相册」按钮：在干活时转圈、点不了，免得连点下好几份。
+ * 大图旁的「存相册」按钮：在干活时转圈、点不了，免得连点下好几份。
  * 小工具版传 sheet：打开大图（或换尺寸）后先在空闲时把图画好，点一下直接存相册，不再弹预览；存完底部提示「已保存到相册」。
  * 平台要求存相册由点击直接触发，所以图没画好时就在这次点击里当场画（会卡一下），不等异步
  */
@@ -212,6 +212,8 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
   };
 
   const inFolder = !!openFolder && !q;
+  // 卡片和大图标题：进了系列（或搜索结果里）已经知道是哪个系列，名字去掉「系列名 · 」前缀；下载、存相册的图纸上仍是全称
+  const shortName = (item: BrowserItem) => openFolder && !q ? nameInSeries(item.name, openFolder.name) : q ? nameInSeries(item.name, seriesOf.get(item.id) ?? '') : undefined;
   let n = 0;
   return (
     <>
@@ -303,7 +305,7 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
         <div className="pattern-blocks">
           {blocks.map((b, bi) => (
             <ul key={bi} className={`color-grid ${library ? 'pattern-grid' : ''}`}>
-              {b.map(item => <Card key={item.id} item={item} i={n++} bare={library} label={openFolder && !q ? nameInSeries(item.name, openFolder.name) : q ? nameInSeries(item.name, seriesOf.get(item.id) ?? '') : undefined} onOpen={selecting ? toggleChosen : setActiveId} picked={selecting ? chosen.has(item.id) : undefined} />)}
+              {b.map(item => <Card key={item.id} item={item} i={n++} bare={library} label={shortName(item)} onOpen={selecting ? toggleChosen : setActiveId} picked={selecting ? chosen.has(item.id) : undefined} />)}
             </ul>
           ))}
         </div>
@@ -316,7 +318,7 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
           <button className="btn primary pill" disabled={!chosen.size} onClick={() => { onRemove!([...chosen]); stopSelecting(); }}>取消收藏</button>
         </div>
       )}
-      {active && <Viewer item={active} prefer={size} actions={actions} onClose={() => setActiveId(null)} onStep={order.length > 1 ? step : undefined} />}
+      {active && <Viewer item={active} title={shortName(active)} prefer={size} actions={actions} onClose={() => setActiveId(null)} onStep={order.length > 1 ? step : undefined} />}
     </>
   );
 }
@@ -325,7 +327,7 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
  * 大图弹窗。左右两边的箭头、键盘 ← ↑ / → ↓ 翻到上一张 / 下一张，顺序和页面上排的一样，首尾相接一直能翻。
  * 不用滚轮和滑动翻页：触控板缩放、拖动看图时容易误翻
  */
-function Viewer({ item: card, prefer, actions, onClose, onStep }: { item: BrowserItem; prefer?: string; actions: Props['actions']; onClose: () => void; onStep?: (d: 1 | -1) => void }) {
+function Viewer({ item: card, title, prefer, actions, onClose, onStep }: { item: BrowserItem; title?: string; prefer?: string; actions: Props['actions']; onClose: () => void; onStep?: (d: 1 | -1) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   // 同一张图有几个尺寸：默认看卡片上的那个（正按尺寸筛选时看筛的那个），在信息栏里切换。
   // 选过的尺寸翻页时一直沿用（选了 78 就一直看 78）；下一张没有这个尺寸就看它的默认；关掉大图后回到默认
@@ -402,7 +404,7 @@ function Viewer({ item: card, prefer, actions, onClose, onStep }: { item: Browse
       </div>
       <aside className="viewer-info">
         <div className="viewer-head">
-          <h2 className="title">{item.name}</h2>
+          <h2 className="title" title={item.name}>{title ?? item.name}</h2>
           <button className="viewer-close" onClick={() => dialog.current?.close()} aria-label="关闭">
             <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>

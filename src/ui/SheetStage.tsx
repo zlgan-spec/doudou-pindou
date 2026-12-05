@@ -96,19 +96,24 @@ export function SheetStage({ item, finished = false }: { item: { grid: Grid; nam
   const finishedCanvas = useRef<HTMLCanvasElement>(null);
   const [beadPx, setBeadPx] = useState(0);
   const [finishedReady, setFinishedReady] = useState(false);
+  // 只按「整张放进看图区」时的大小画一次，放大时直接拉伸，不重画：
+  // 画一张要几百毫秒到一秒多（全在主线程），缩放时反复重画会卡住手势；整张最多约 250 万像素，手机内存和 iOS 画布上限都扛得住
+  const FINISHED_BUDGET = 2.5e6;
   useEffect(() => {
     if (!finished || !fit) { setFinishedReady(false); return; }
-    const want = Math.max(4, Math.min(24, Math.round(L.cell * fit * zoom * dpr)));
-    const t = window.setTimeout(() => setBeadPx(want), beadPx ? 120 : 30); // 第一次先让转圈出来再算
+    const byBudget = Math.floor(Math.sqrt(FINISHED_BUDGET) / (Math.max(item.grid.width, item.grid.height) + 1.6));
+    const want = Math.max(2, Math.min(24, byBudget, Math.round(L.cell * fit * dpr)));
+    const t = window.setTimeout(() => setBeadPx(want), 30); // 先让转圈出来再算
     return () => window.clearTimeout(t);
-  }, [finished, fit, zoom, dpr, L.cell]);
+  }, [finished, fit, dpr, L.cell, item.grid]);
   useEffect(() => {
     const c = finishedCanvas.current;
     if (!finished || !beadPx || !c) return;
     const img = renderFinished(item.grid, beadPx);
     c.width = img.width;
     c.height = img.height;
-    c.getContext('2d')!.putImageData(new ImageData(img.data as Uint8ClampedArray<ArrayBuffer>, img.width, img.height), 0, 0);
+    const ctx = c.getContext('2d');
+    if (ctx) ctx.putImageData(new ImageData(img.data as Uint8ClampedArray<ArrayBuffer>, img.width, img.height), 0, 0);
     setFinishedReady(true);
   }, [finished, beadPx, item.grid]);
   const padW = Math.max(cw + PAD * 2, room?.[0] ?? 0), padH = Math.max(ch + PAD * 2, room?.[1] ?? 0);
