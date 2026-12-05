@@ -111,7 +111,9 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   const stage = useRef<HTMLElement>(null);
   useEffect(warmUp, []);
 
-  const edited = !!history && history.past.length > 0;
+  // 出图、颜色数量拉杆换出来的图都记在这里（拉杆不算手改）：当前图在里面，换尺寸 / 风格时就不用问「会丢掉你改过的内容」
+  const cleanGrids = useRef(new WeakSet<Grid>());
+  const edited = !!history && history.past.length > 0 && !cleanGrids.current.has(history.present.grid);
   // 从"我的收藏"打开的没有原图：只能编辑，不能改尺寸 / 风格重新生成
   // 没有原图、只有图纸：从「我的收藏」打开的，或拖回来的本站图纸 PNG。只能编辑，不能改尺寸风格重新生成
   const fromStore = !source && !!history;
@@ -213,13 +215,17 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   // 「颜色数量」往右加色用的多色版：第一次点开时在后台用原图按尽量多的颜色生成一份，之后往右拖就从它合并到想要的色数，不用每次重新生成
   const [rich, setRich] = useState<{ genId: number; grid: Grid } | null>(null);
   const [baseColors, setBaseColors] = useState(0); // 刚生成时的色数：滑块以它为中心
-  const richFor = useRef(-1);
-  const requestRich = () => {
+  // 多色版（往右加颜色时用）：用到时才算，算一次记住。小工具里出图在主线程上、要卡将近一秒，所以不再一打开「颜色数量」就算
+  const richJob = useRef<{ genId: number; job: Promise<Grid> } | null>(null);
+  const requestRich = (): Promise<Grid> => {
     const last = lastInput.current;
-    if (!last || richFor.current === genId) return;
-    richFor.current = genId;
+    if (!last) return Promise.reject(new Error('没有原图'));
+    if (richJob.current?.genId === genId) return richJob.current.job;
     const at = genId;
-    void generateInBackground(last.input, last.options, true).then(grid => setRich({ genId: at, grid }));
+    const job = generateInBackground(last.input, last.options, true).then(grid => { setRich({ genId: at, grid }); return grid; });
+    job.catch(() => { if (richJob.current?.job === job) richJob.current = null; });
+    richJob.current = { genId: at, job };
+    return job;
   };
 
   // 「颜色数量」往左：用原图按 n 色重新出图（平滑力度跟着加大）
@@ -297,6 +303,7 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
         setError('这张图里没有可以拼的内容，换一张试试');
         return;
       }
+      cleanGrids.current.add(grid);
       setHistory(startHistory({ grid, mirrored: false }));
       const box = contentBounds(grid);
       const full = (kind === 'photo' && !mask) || (kind === 'pixel' && !!box &&
@@ -622,7 +629,7 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
                 </>
               ) : status || null}
               onToggleStar={toggleStar}
-              colorRange={source && lastInput.current ? { base: baseColors, rich: rich?.genId === genId ? rich.grid : null, onOpen: requestRich, fewer: fewerColors } : undefined}
+              colorRange={source && lastInput.current ? { base: baseColors, rich: rich?.genId === genId ? rich.grid : null, loadRich: requestRich, fewer: fewerColors, clean: cleanGrids.current } : undefined}
               sizing={source ? { value: sizing, onChange: setSizing, aspect } : undefined}
               name={docName}
               onRename={rename}

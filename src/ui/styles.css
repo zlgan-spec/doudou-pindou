@@ -485,7 +485,7 @@ a { color: inherit; }
 /* 浮在图纸角上的按钮：左下撤销重做，右下缩放 */
 .sheet-stage { position: relative; }
 /* 图纸正中间的转圈：白底圆片上一圈由浅到深的渐变环。老安卓没有 conic-gradient，退回普通的缺口圆圈 */
-.sheet-loading { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; animation: enter-fade 0.2s 0.15s var(--ease-out) both; }
+.sheet-loading { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; animation: enter-fade 0.15s var(--ease-out) both; } /* 不延迟：小工具在主线程上算，一延迟就被堵住、整段都是透明的（2026-12-05） */
 .sheet-loading span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-2); }
 .sheet-loading i { width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; border: 4px solid var(--ink); border-right-color: transparent; animation: spin 0.9s linear infinite; }
 @supports ((mask: radial-gradient(#000, #000)) or (-webkit-mask: radial-gradient(#000, #000))) and (background: conic-gradient(#000, #fff)) {

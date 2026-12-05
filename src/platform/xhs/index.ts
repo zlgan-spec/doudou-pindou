@@ -4,6 +4,7 @@
 import './polyfills';
 import type { Grid } from '../../core/grid';
 import { generatePattern, generateRich, type PatternInput, type PatternOptions } from '../../core/pipeline';
+import { afterPaint } from '../../ui/paint';
 import { sheetLayout } from '../../render/sheet';
 import type { Platform } from '../types';
 import libraryData from 'virtual:library-data';
@@ -49,9 +50,9 @@ export const platform: Platform = {
   decodeImage: file => Promise.resolve(file),
   cutoutModel: null,
   warmUp() {},
-  // 出图在页面里算，先让出一帧，让「生成中」先画出来
+  // 出图在页面里算（小工具里用不了 Web Worker）：先等转圈画到屏幕上再算，不然用户只看到页面卡住
   generate(input: PatternInput, options: PatternOptions, rich: boolean): Promise<Grid> {
-    return new Promise(resolve => setTimeout(resolve, 16)).then(() => (rich ? generateRich : generatePattern)(input, options));
+    return afterPaint().then(() => (rich ? generateRich : generatePattern)(input, options));
   },
   loadLibraryData: () => Promise.resolve(libraryData),
   /** 存相册的清晰度：长边约 2400 像素（手机相册放大看色号够清楚；再大手机上编码要好几秒） */

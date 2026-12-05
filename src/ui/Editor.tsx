@@ -8,6 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { textColorOn } from '../core/color';
 import { MAX_COLORS, SIZES, boardFor, boardTiles, type SizeId, type StyleId } from '../core/config';
 import { commit, copySpot, denoise, fillRect, fitOnBoard, fillRegion, growToFit, mirrorGrid, mirrorRect, outlineGrid, paintCells, redo, reduceColors, replaceColor, undo, type History, type Rect } from '../core/edit';
+import { afterPaint } from './paint';
 import { legendOf, type Grid } from '../core/grid';
 import { colorOf } from '../core/palette';
 import { finishedScale, renderFinished } from '../core/finished';
@@ -123,7 +124,7 @@ interface Props {
   /** 有原图时才能对照 */
   reference?: Reference | null;
   /** 有原图时「颜色数量」才能往右加：base 是刚生成时的色数（滑块正中），rich 是用原图按尽量多的颜色生成的一份（点开时 onOpen 在后台算，算好前为 null） */
-  colorRange?: { base: number; rich: Grid | null; onOpen: () => void; fewer?: (n: number, smooth: number) => Promise<Grid> };
+  colorRange?: { base: number; rich: Grid | null; loadRich: () => Promise<Grid>; fewer?: (n: number, smooth: number) => Promise<Grid>; /** 出图和拉杆换出来的图（不算手改），和出图页共用一份 */ clean?: WeakSet<Grid> };
   /** 有原图时才能换尺寸（用原图重新生成） */
   sizing?: { value: Sizing; onChange: (v: Sizing) => void; aspect?: number };
 }
@@ -1224,16 +1225,13 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
   };
   const sizePicker = sizing ?? { value: ownSizing, onChange: resizeBoard, aspect: undefined };
   // 颜色数量：刚生成时的色数在滑块正中，左半 2…它，右半它…原图最多能出的色数。松手就生效，都能撤销：
-  // 往左 = 用量少的颜色并进最接近的颜色（保留手改）；往右 = 从多色版合并到这个色数（多色版第一次点开时在后台算好）
+  // 往左 = 用量少的颜色并进最接近的颜色（保留手改）；往右 = 从多色版合并到这个色数（多色版第一次往右拉时才算，算的时候转圈）
   const [merged, setMerged] = useState<{ changes: Map<number, [string | null, string | null]>; from: number } | null>(null);
   const [target, setTarget] = useState<number | null>(null);
   const cur = legend.length;
-  useEffect(() => {
-    if (mergeOpen) colorRange?.onOpen();
-  }, [mergeOpen, colorRange]);
   const richN = useMemo(() => (colorRange?.rich ? legendOf(colorRange.rich).length : 0), [colorRange?.rich]);
   const base = Math.max(2, colorRange?.base ?? cur);
-  // 多色版还在后台算（大图要一秒左右）：先按两倍算右半，滑块照样停在正中，算好再换成真的上限
+  // 多色版还没算（第一次往右拉才算）：先按两倍算右半，滑块照样停在正中，算好再换成真的上限
   const top = Math.max(base, cur, colorRange ? (colorRange.rich ? richN : Math.min(MAX_COLORS, base * 2 - 2)) : 0);
   // 有原图时滑块总以刚生成的色数为中心；这张图实在加不出更好看的颜色时，右半段就停在原色数（宁可不加也不难看）
   const twoSided = !!colorRange || top > base;
@@ -1243,8 +1241,12 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
   const toN = (p: number) => Math.round(!twoSided ? 2 + ((top - 2) * p) / 100 : p <= 50 ? 2 + ((base - 2) * p) / 50 : base + ((top - base) * (p - 50)) / 50);
   const toP = (n: number) => (!twoSided ? ((n - 2) / Math.max(1, top - 2)) * 100 : n <= base ? ((n - 2) / Math.max(1, base - 2)) * 50 : 50 + ((n - base) / (top - base)) * 50);
   const targetN = Math.min(Math.max(2, target ?? cur), top);
-  const doMerge = (n: number) => {
+  const [fewerBusy, setFewerBusy] = useState(false);
+  const doMerge = async (n: number) => {
+    setFewerBusy(true);
+    await afterPaint(); // 大图合并要一会儿：先让转圈出来
     const next = reduceColors(doc.grid, n);
+    setFewerBusy(false);
     const changes = diffOf(doc.grid, next);
     if (!changes.size) return;
     // 连着合并几次：同一格保留最早的原色，撤销一次回到合并前
@@ -1255,9 +1257,9 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
   };
   // 往左（有原图时）：用原图按 n 色重新出图，色数越少平滑越强（颜色不走样，色块更整）。
   // 换掉的是整张图，之前的手改会没：只在上次出图之后又手动改过时问一句（拖滑块本身不算手改）
-  const [fewerBusy, setFewerBusy] = useState(false);
   // 出图、滑块换出来的图（撤销回去也还是它们）：当前图在这里面就说明没手改过
-  const untouched = useRef(new WeakSet<Grid>([doc.grid]));
+  const ownUntouched = useRef(new WeakSet<Grid>([doc.grid]));
+  const untouched = colorRange?.clean ? { current: colorRange.clean } : ownUntouched;
   const fewer = async (n: number) => {
     if (!colorRange?.fewer) return;
     if (!untouched.current.has(doc.grid) && !window.confirm('减少颜色会按原图重新出图，你改过的地方会丢掉，继续吗？')) return;
@@ -1279,16 +1281,26 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
   const commitColors = () => {
     const n = targetN;
     setTarget(null);
-    if (n < cur) return colorRange?.fewer ? void fewer(n) : doMerge(n);
-    const rich = colorRange?.rich;
-    if (n === cur || !rich) return;
-    // 往右：整张换成多色版合并到 n 色（镜像过就跟着翻）；之前记下的描边、降噪、合并位置都对不上了，清掉
-    const next = reduceColors(doc.mirrored ? mirrorGrid(rich) : rich, n);
-    untouched.current.add(next);
-    setMerged(null);
-    setOutlined(null);
-    setDenoised(null);
-    apply(next);
+    if (n < cur) return void (colorRange?.fewer ? fewer(n) : doMerge(n));
+    if (n === cur || !colorRange) return;
+    void more(n);
+  };
+  // 往右：整张换成多色版合并到 n 色（镜像过就跟着翻）；之前记下的描边、降噪、合并位置都对不上了，清掉
+  const more = async (n: number) => {
+    if (!colorRange) return;
+    setFewerBusy(true);
+    try {
+      const rich = colorRange.rich ?? await colorRange.loadRich();
+      await afterPaint();
+      const next = reduceColors(doc.mirrored ? mirrorGrid(rich) : rich, n);
+      untouched.current.add(next);
+      setMerged(null);
+      setOutlined(null);
+      setDenoised(null);
+      apply(next);
+    } catch { /* 多色版没算出来：保持原样 */ } finally {
+      setFewerBusy(false);
+    }
   };
   // 手机上滑块松手时 pointerup 常被换成 pointercancel 或不发：停下 0.25 秒也自动生效，不用等下一次操作
   const commitRef = useRef(commitColors);
