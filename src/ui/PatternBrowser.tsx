@@ -204,10 +204,11 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
     if (at >= 0) setActiveId(order[(at + d + order.length) % order.length].id);
   };
 
+  const inFolder = !!openFolder && !q;
   let n = 0;
   return (
     <>
-      <div className={`color-tools ${openFolder && !q ? 'in-folder' : ''}`}>
+      <div className="color-tools">
         <div className="search-row">
           <label className="search">
             <svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -220,7 +221,8 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
             </select>
           )}
         </div>
-        {filters.cats.length > 1 && (
+        {/* 第三行随状态换：没进系列时是大类标签；进了系列换成「← 全部系列 + 系列名 + 组别」（2026-12-05 Ruby 定：固定区始终只有搜索一行 + 这一行） */}
+        {filters.cats.length > 1 && !inFolder && (
           <>
             <ScrollBar target={catsRef} axis="x" gap={TOOL_GAP} deps={[filters.cats.length]} />
             <div className="chips" ref={catsRef} role="tablist" aria-label="大类">
@@ -245,10 +247,11 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
             </div>
           </>
         )}
-        {openFolder && !q && (
+        {inFolder && folderSubs.length > 0 && <ScrollBar target={folderSubsRef} axis="x" gap={TOOL_GAP} deps={[openFolder?.id, folderSubs.length]} />}
+        {inFolder && (
           <div className="folder-head">
             <button className="btn link" onClick={() => go(null)}>← 全部系列</button>
-            <b>{openFolder.name}</b><small>{openFolder.items.length}</small>
+            <b>{openFolder!.name}</b><small>{openFolder!.items.length}</small>
             {/* 能分组的系列（第五人格的求生者 / 监管者）：筛选跟在系列名右边，同一行一起固定在顶部，不另占一行 */}
             {folderSubs.length > 0 && (
               <div className="chips sub folder-subs" ref={folderSubsRef} role="tablist" aria-label="标签">

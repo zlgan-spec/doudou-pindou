@@ -651,13 +651,13 @@ a { color: inherit; }
 }
 .folder:active { transform: scale(0.98); }
 /* 打开一个系列时，「← 全部系列 + 系列名」放在吸顶的工具条（.color-tools）最后一行，和搜索、标签一起固定在顶栏下面 */
-.folder-head { display: flex; align-items: center; gap: 10px; min-height: 28px; margin-top: calc(var(--search-gap) + var(--sbar-size)); } /* 上面让出标签下的滚动条：标签→滚动条→这一行都是 --search-gap */
+.folder-head { display: flex; align-items: center; gap: 10px; min-height: var(--tool-h); } /* 进系列后代替大类标签那一行，一样高；组别多时下面出滚动条，间距同大类标签 */
 .folder-head .btn.link { min-height: 0; padding: 6px 8px 6px 0; margin: -6px 0; font-size: var(--text-m); color: var(--muted); } /* 点击区上下各留 6px，但不把这一行撑高 */
 .folder-head b { font-size: var(--text-l); font-weight: 600; }
 .folder-head > .btn, .folder-head > b, .folder-head > small { flex: none; white-space: nowrap; } /* 右边的筛选放不下时它自己横滑，这几个不挤不折行 */
 .folder-head small { font-size: var(--text-m); color: var(--muted); font-variant-numeric: tabular-nums; }
-.chips.folder-subs { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 0 calc(-1 * var(--content-gutter)) 0 4px; padding: 0 var(--content-gutter) 0 0; } /* 跟在系列名右边：放不下就在这一行里横滑，右边贴屏幕边；两个类名压过手机版 .chips 的 margin 简写 */
-.color-tools .chips.folder-subs button { flex: none; min-height: 28px; padding: 0 12px; align-items: center; white-space: nowrap; font-size: var(--text-s); }
+.chips.folder-subs { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 0 calc(-1 * var(--content-gutter)) 0 0; padding: 0 var(--content-gutter) 0 0; } /* 跟在系列名右边：放不下就在这一行里横滑，右边贴屏幕边；两个类名压过手机版 .chips 的 margin 简写 */
+.color-tools .chips.folder-subs button { flex: none; min-height: var(--tool-h); padding: 0 12px; align-items: center; white-space: nowrap; font-size: var(--text-s); }
 .pattern-grid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 14px; }
 .pattern-grid .pattern-thumb { aspect-ratio: 1; padding: 0; } /* 图纸库卡片只有图：方框，图直接铺满卡片里面 */
 .pattern-grid .pattern-thumb img { border-radius: var(--radius-s); } /* 和卡片的圆角同心（卡片 16 − 内边距 6） */
@@ -734,7 +734,6 @@ a { color: inherit; }
 /* 图纸库、色卡库顶部的工具条（搜索、尺寸、标签、滚动条，进系列后再加一行系列名）：往下滑时固定在顶栏下面，随时能搜、换标签、返回（2026-12-05 Ruby 提）。
    底色铺满整行，盖住滑过去的卡片；下面留出：间距 + 滚动条 + 间距。控件比别处矮一点（--tool-h），固定后少占屏幕 */
 .color-tools { --tool-h: 32px; position: sticky; top: calc(var(--top-inset, 0px) + var(--topbar-h, 59px)); z-index: 5; display: flex; flex-direction: column; gap: var(--search-gap); margin: calc(-1 * var(--search-gap)) calc(-1 * var(--content-gutter)) 0; padding: var(--search-gap) var(--content-gutter) calc(var(--search-gap) * 2 + var(--sbar-size)); background: var(--bg); }
-.color-tools.in-folder { padding-bottom: var(--search-gap); }
 .color-tools .search, .color-tools .size-pick { height: var(--tool-h); } /* 和下面一排标签一样高 */
 .color-tools .search { padding: 0 14px; gap: 8px; }
 .color-tools .search input { font-size: var(--text-m); }
