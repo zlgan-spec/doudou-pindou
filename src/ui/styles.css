@@ -1106,10 +1106,14 @@ a { color: inherit; }
   /* 颜色数量、豆板尺寸：色块条右边两个小按钮，点开从底部升起 */
   .page-make .bead-merge { flex: none; gap: 4px; padding: 0; border: 0; }
   /* 两个按钮上下叠在色块条右边（2026-12-05 定），左边色块条能多放几个颜色 */
-  .page-make .bead-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px; }
+  .page-make .bead-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 0; }
   .page-make .bead-list ul { grid-column: 1; grid-row: 1 / span 2; }
-  .page-make .bead-merge { grid-column: 2; }
-  .page-make .bead-merge-head { justify-content: space-between; width: 100%; min-height: 32px; padding: 0 10px; border-radius: var(--radius-s); background: var(--fill); }
+  /* 和左边色卡同一个分量：不铺灰底、不用大圆角，字号字重和色号一样；一条很浅的竖线把色卡和设置分开；按下时才有浅灰底（2026-12-05 定） */
+  .page-make .bead-merge { grid-column: 2; padding-left: 8px; border-left: 1px solid var(--line); }
+  .page-make .bead-merge-head { justify-content: space-between; width: 100%; min-height: 36px; padding: 0 4px 0 8px; border-radius: var(--radius-xs); background: none; }
+  .page-make .bead-merge-head:active, .page-make .bead-merge-head:hover { background: var(--fill); }
+  .page-make .bead-merge:not(.open) .bead-merge-head b, .page-make .bead-merge:not(.open) .bead-merge-head b small { font-size: var(--text-xs); font-weight: 600; }
+  .page-make .bead-merge:not(.open) .bead-merge-head .caret { width: 5px; height: 5px; border-width: 1.2px; }
   /* 手机上收起时只写当前值加 ▾（「18 色 ▾」「78×78 ▾」）：一眼看到现在是多少，▾ 说明点开能换（2026-12-05 定） */
   .page-make .bead-merge-head span { display: none; }
   .page-make .bead-merge-head { gap: 6px; }
