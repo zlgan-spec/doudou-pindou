@@ -8,9 +8,10 @@ interface MiniTool {
   postNote?: (o: { title?: string; content?: string; pageType?: string; mediaInfo: { image_resources: Array<{ url: string }> } }) => Promise<unknown>;
 }
 
-/** 预填的笔记标题（平台上限 20 字）和正文（上限 1000 字）。不写「原创」（用户的原图可能是别人的）、不放网址 */
-export const NOTE_TITLE = '我用 DouDou 做的拼豆图纸';
-export const NOTE_CONTENT = '图片一键转图纸，色号都标好了，照着拼就行。\n#拼豆图纸 #小红书小工具';
+/** 预填的笔记标题（平台上限 20 字）和正文（上限 1000 字）。不写「原创」（用户的原图可能是别人的）、不放网址。
+ *  出处写成站内的小工具名和自己的话题（用户发的笔记都聚到 #DouDou拼豆图纸 下），不叫人关注：用户自己的笔记里像广告，会被删 */
+export const NOTE_TITLE = '我的拼豆图纸（DouDou 一键生成）';
+export const NOTE_CONTENT = '用小红书小工具「DouDou 拼豆图纸」做的～\n图片一键转图纸，色号都标好了，照着拼就行\n想要同款就搜「DouDou 拼豆图纸」\n#拼豆图纸 #小红书小工具 #DouDou拼豆图纸 #拼豆';
 const MAX_IMAGES = 18;
 
 let noteOn = false;

@@ -19,12 +19,15 @@ beforeEach(() => {
 });
 
 describe('预填的笔记文案', () => {
-  it('标题不超过 20 字、正文不超过 1000 字，带两个话题，不写原创、不放网址', async () => {
+  it('标题不超过 20 字、正文不超过 1000 字，带出处和话题，不写原创、不放网址', async () => {
     const { NOTE_TITLE, NOTE_CONTENT } = await load();
     expect(NOTE_TITLE.length).toBeLessThanOrEqual(20);
     expect(NOTE_CONTENT.length).toBeLessThanOrEqual(1000);
     expect(NOTE_CONTENT).toContain('#拼豆图纸');
     expect(NOTE_CONTENT).toContain('#小红书小工具');
+    expect(NOTE_CONTENT).toContain('#DouDou拼豆图纸');
+    expect(NOTE_CONTENT).toContain('「DouDou 拼豆图纸」');
+    expect(`${NOTE_TITLE}${NOTE_CONTENT}`).not.toMatch(/关注/);
     expect(`${NOTE_TITLE}${NOTE_CONTENT}`).not.toMatch(/原创|https?:|www\.|\.com|\.cn/i);
   });
 });
