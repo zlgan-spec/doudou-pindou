@@ -4,6 +4,7 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --ink: #0a0a0a;
+  --stage-black: #0a0a0a; /* 看成品的底：和浅色主题按钮一样的黑，深色主题也不变 */
   --muted: #737373;
   --faint: #a3a3a3;
   --line: #e5e5e5;
@@ -734,7 +735,7 @@ a { color: inherit; }
 .viewer-step { position: absolute; top: 50%; z-index: 2; width: 40px; height: 40px; margin-top: -20px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); transition: background 0.15s; }
 .viewer-step:hover { background: var(--fill); }
 /* 成品预览：整张放进看图区，竖线从左往右扫过去揭开 */
-.finished-view { position: relative; min-height: 0; display: grid; place-items: center; padding: 20px; overflow: hidden; background: var(--fill); }
+.finished-view { position: relative; min-height: 0; display: grid; place-items: center; padding: 20px; overflow: hidden; background: var(--stage-black); } /* 黑底，成品的颜色更跳（2026-12-05 定） */
 .finished-fit { position: relative; display: grid; max-width: 100%; max-height: 100%; opacity: 0; }
 .finished-fit canvas { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: var(--radius-s); }
 .finished-fit.on { opacity: 1; -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); animation: finished-reveal 0.7s var(--ease-out) both; }
@@ -757,8 +758,11 @@ a { color: inherit; }
 .viewer-facts .seg { margin: -6px 0; } /* 尺寸滑块比文字高，不把这一行撑得比别的行高 */
 .viewer-facts a { color: var(--ink); text-underline-offset: 3px; }
 .viewer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } /* 三个按钮一行、一样宽一样高：开始二创（接着改）、看成品、存相册（黑色） */
-.viewer-actions .btn { flex: 1 1 0; min-width: 0; padding: 12px 8px; white-space: nowrap; }
-.viewer-actions .btn.viewer-unstar { flex: 1 0 100%; order: 9; padding: 4px 0; justify-content: flex-start; font-size: var(--text-s); color: var(--muted); } /* 我的收藏：取消收藏放在三个按钮下面一行，小字 */
+/* 和上面的尺寸切换是一套：浅灰底胶囊，按下的「看图纸」变成白底描边（同尺寸切换选中那一格），只有存相册 / 下载是黑的（2026-12-05 定） */
+.viewer-actions .btn { flex: 1 1 0; min-width: 0; height: var(--control-s); padding: 0 8px; white-space: nowrap; }
+.viewer-actions .btn:not(.primary) { background: var(--fill); border-color: transparent; }
+.viewer-actions .btn[aria-pressed='true'], .viewer-actions .btn[aria-pressed='true']:hover:not(:disabled) { background: var(--surface); border-color: transparent; color: var(--ink); box-shadow: var(--shadow-0); }
+.viewer-actions .btn.viewer-unstar { flex: 1 0 100%; order: 9; height: auto; padding: 4px 0; justify-content: flex-start; background: none; font-size: var(--text-s); color: var(--muted); } /* 我的收藏：取消收藏放在三个按钮下面一行，小字 */
 
 .res-section { display: flex; flex-direction: column; gap: 14px; max-width: 840px; }
 .res-section h2 { margin: 0; font-size: var(--title-m); font-weight: 500; letter-spacing: -0.02em; }

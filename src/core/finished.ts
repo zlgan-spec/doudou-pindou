@@ -47,8 +47,8 @@ export function finishedScale(grid: Grid, maxSide: number): number {
   return Math.max(4, Math.min(24, Math.floor(maxSide / (Math.max(grid.width, grid.height) + 1.6))));
 }
 
-/** 画成品图。s = 每颗豆多少像素；四周留出 0.8 颗的边给投影和胀出来的轮廓 */
-export function renderFinished(grid: Grid, s: number): FinishedImage {
+/** 画成品图。s = 每颗豆多少像素；四周留出 0.8 颗的边给投影和胀出来的轮廓；bg 是底色（#rrggbb） */
+export function renderFinished(grid: Grid, s: number, bgHex: string = FINISHED_BG): FinishedImage {
   const { width: w, height: h, cells } = grid;
   const pad = Math.ceil(s * 0.8);
   const W = w * s + pad * 2, H = h * s + pad * 2;
@@ -116,7 +116,7 @@ export function renderFinished(grid: Grid, s: number): FinishedImage {
   boxBlur(shadow, W, H, br);
 
   const data = new Uint8ClampedArray(W * H * 4);
-  const bg = hexRgb(FINISHED_BG);
+  const bg = hexRgb(bgHex);
   const lx0 = -0.45, ly0 = -0.6, lz0 = 0.66;
   const ln = Math.hypot(lx0, ly0, lz0);
   const lx = lx0 / ln, ly = ly0 / ln, lz = lz0 / ln;

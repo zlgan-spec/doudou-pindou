@@ -1,4 +1,4 @@
-// 成品预览（图纸库、我的收藏的大图里用）：整张成品图放进看图区，一条竖线从左往右扫过去揭开。
+// 成品预览（图纸库、我的收藏的大图里用）：整张成品图放进看图区，一条竖线从左往右扫过去揭开。底色跟看图区一样是黑的（--stage-black）。
 // 画的时候中间转圈；按看图区的大小和屏幕清晰度画，最大 2000 像素见方。
 import { useEffect, useRef, useState } from 'react';
 import { finishedScale, renderFinished } from '../core/finished';
@@ -16,7 +16,8 @@ export function FinishedView({ grid }: { grid: Grid }) {
     const side = Math.min(2000, Math.max(400, Math.min(el.clientWidth, el.clientHeight) * dpr));
     // 先让转圈出来再算（大图要几百毫秒）
     const t = window.setTimeout(() => {
-      const img = renderFinished(grid, finishedScale(grid, side));
+      const bg = getComputedStyle(el).getPropertyValue('--stage-black').trim();
+      const img = renderFinished(grid, finishedScale(grid, side), /^#[0-9a-f]{6}$/i.test(bg) ? bg : undefined);
       const c = canvas.current;
       if (!c) return;
       c.width = img.width;
