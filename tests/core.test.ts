@@ -147,10 +147,12 @@ describe('编辑', () => {
     expect(denoise(clean)).toBe(clean);
   });
 
-  it('降噪分档：4 颗的小块轻档留着，中档并掉', () => {
-    const g = gridFrom(['AAAAAA', 'AAAAAA', 'AABBAA', 'AABBAA', 'AAAAAA', 'AAAAAA'], { A: 'A6', B: 'A10' });
-    expect(denoise(g, 1)).toBe(g);
-    expect(legendOf(denoise(g, 2)).map(l => l.code)).toEqual(['A6']);
+  it('降噪分档：4 颗的小块轻档留着；中档只并颜色相近的，颜色差得远的（轮廓、五官）留着', () => {
+    const near = gridFrom(['AAAAAA', 'AAAAAA', 'AABBAA', 'AABBAA', 'AAAAAA', 'AAAAAA'], { A: 'A6', B: 'A7' }); // 两色差 0.10
+    expect(denoise(near, 1)).toBe(near);
+    expect(legendOf(denoise(near, 2)).map(l => l.code)).toEqual(['A6']);
+    const far = gridFrom(['AAAAAA', 'AAAAAA', 'AABBAA', 'AABBAA', 'AAAAAA', 'AAAAAA'], { A: 'A6', B: 'H7' });
+    expect(denoise(far, 3)).toBe(far);
   });
 
   it('撤销后等于操作前，重做恢复', () => {

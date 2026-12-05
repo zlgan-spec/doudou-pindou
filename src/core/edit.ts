@@ -1,5 +1,5 @@
 // 编辑操作：每个操作都是"旧格子表格 → 新格子表格"，不修改原表，方便撤销。
-import { capColors, mergeSmallRegions, protectDetails, removeIslands } from './cleanup';
+import { capColors, mergeSimilarRegions, mergeSmallRegions, protectDetails, removeIslands } from './cleanup';
 import { MAX_CUSTOM_SIDE, SIZES, boardArea } from './config';
 import { cloneGrid, contentBounds, legendOf, NEIGHBORS, placeOnBoard, type Grid } from './grid';
 import { colorOf, matchDistance } from './palette';
@@ -179,14 +179,20 @@ export function reduceColors(grid: Grid, n: number): Grid {
   return cells === grid.cells ? grid : { ...grid, cells };
 }
 
-/** 降噪的三档：同色连成一片不到这么多颗的小块，并进旁边的色块（轻 = 一两颗的杂点） */
-export const DENOISE_LEVELS = [3, 6, 9] as const;
+/**
+ * 降噪三档。轻：一两颗的零碎杂点不管颜色都并进旁边（原来的降噪）。
+ * 中、强：再把不到 area 颗的小块并进颜色相近（差不到 dist）的邻居——只清一片颜色里深浅不匀的杂色，
+ * 和邻居颜色差得远的（轮廓、脸和背景的交界）不并，外形保得住。area 按 52 的板算，图纸越大按边长放大
+ */
+const DENOISE_GATED = [null, { area: 8, dist: 0.12 }, { area: 14, dist: 0.14 }] as const;
 
 /** 降噪：零碎的同色小块并进旁边的色块，再去掉孤立的小豆；眼睛高光这类关键细节保留。level 1–3 = 轻 / 中 / 强 */
 export function denoise(grid: Grid, level: 1 | 2 | 3 = 1): Grid {
   const { width: w, height: h } = grid;
-  const merged = mergeSmallRegions(grid.cells, w, h, DENOISE_LEVELS[level - 1], protectDetails(grid.cells, w, h));
-  const cells = removeIslands(merged, w, h);
+  const merged = mergeSmallRegions(grid.cells, w, h, 3, protectDetails(grid.cells, w, h));
+  let cells = removeIslands(merged, w, h);
+  const gated = DENOISE_GATED[level - 1];
+  if (gated) cells = mergeSimilarRegions(cells, w, h, Math.round(gated.area * Math.max(1, Math.max(w, h) / 52)), protectDetails(cells, w, h), gated.dist);
   return cells.every((c, i) => c === grid.cells[i]) ? grid : { ...grid, cells };
 }
 

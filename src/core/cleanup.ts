@@ -86,6 +86,49 @@ export function mergeSmallRegions(codes: Codes, w: number, h: number, minArea: n
   return out;
 }
 
+/**
+ * 只在相近颜色之间并小块（降噪中、强档用）：同色一块不到 minArea 颗，就并进「颜色和它差不到 maxDist、接壤最多」的邻居；
+ * 邻居颜色都差得远（轮廓、脸和背景的交界）就不动，所以外形保得住，只清掉一片颜色里深浅不匀的杂色。受保护的格子不动
+ */
+export function mergeSimilarRegions(codes: Codes, w: number, h: number, minArea: number, keep: Uint8Array, maxDist: number): Codes {
+  let out = codes.slice();
+  for (let round = 0; round < 6; round++) {
+    const grid: Grid = { width: w, height: h, cells: out };
+    const regions = connectedRegions(grid, (a, b) => a === b).sort((a, b) => a.length - b.length);
+    let changed = false;
+    const next = out.slice();
+    const taken = new Uint8Array(out.length); // 这一轮被并过的格子：并进去的那块不再接着往外并，免得一轮里连着滚雪球
+    for (const region of regions) {
+      if (region.length >= minArea) break;
+      if (region.some(i => keep[i] || taken[i])) continue;
+      const own = out[region[0]]!;
+      const lab = colorOf(own).lab;
+      const border = new Map<string, number>();
+      for (const i of region) {
+        const x = i % w, y = (i - x) / w;
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const c = out[ny * w + nx];
+          if (c && c !== own) border.set(c, (border.get(c) ?? 0) + 1);
+        }
+      }
+      let best = '', bestScore = -Infinity;
+      for (const [c, n] of border) {
+        const d = matchDistance(lab, colorOf(c).lab);
+        if (d > maxDist) continue;
+        const score = n * (1 - d / maxDist);
+        if (score > bestScore) [best, bestScore] = [c, score];
+      }
+      if (!best) continue;
+      for (const i of region) { next[i] = best; taken[i] = 1; }
+      changed = true;
+    }
+    out = next;
+    if (!changed) break;
+  }
+  return out;
+}
+
 /** 合并几乎一样的颜色：同色族里差别很小的两个色号，用量少的并进用量多的 */
 export function mergeNearDuplicates(codes: Codes, threshold: number): Codes {
   const counts = new Map<string, number>();
