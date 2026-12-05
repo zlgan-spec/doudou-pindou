@@ -1,7 +1,7 @@
 // 首页标题下面的图纸展示。正式版用 G（系列封面轨道）；A–F 是 2026-12-05 给 Ruby 挑的旧版，只在本地开发时用 ?home= 看。
 // 图从图纸库的系列里取，点了进对应的系列。
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { categoryRank, groupSeries, loadLibrary, refUrl, type Library, type LibraryPattern } from './library';
+import { groupSeries, loadLibrary, refUrl, type Library, type LibraryPattern } from './library';
 import { libraryThumb } from './Patterns';
 
 export type ShowcaseVariant = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
@@ -20,34 +20,52 @@ function pinned(lib: Library): Pick[] {
 
 const go = (id: string) => `#/patterns/s/${id}`;
 
-/** 全部系列，排法和图纸库「全部」一样：置顶的按清单先后在前，其余按大类、新的在前 */
-function allSeries(lib: Library): Pick[] {
-  const { groups } = groupSeries({ ...lib, patterns: lib.patterns.filter(p => !p.variantOf) });
-  const latest = (ps: LibraryPattern[]) => ps.reduce((m, p) => (p.addedAt > m ? p.addedAt : m), '');
-  return groups
-    .map((g, order) => ({ g, rank: categoryRank(g.patterns[0].tags), date: latest(g.patterns), order }))
-    .sort((a, b) => Number(!!b.g.series.pinned) - Number(!!a.g.series.pinned)
-      || (a.g.series.pinned ? a.order - b.order : a.rank - b.rank || b.date.localeCompare(a.date) || a.order - b.order))
-    .map(({ g }) => ({ series: g.series, cover: g.patterns.find(p => p.id === g.series.cover) ?? g.patterns[0], items: g.patterns }));
-}
-
 export function HomeShowcase({ variant }: { variant: ShowcaseVariant }) {
   if (variant === 'G') return <AlbumRail />;
   return <ShowcaseOld variant={variant} />;
 }
 
 /**
- * G：系列封面轨道（2026-12-05 Ruby 定的方向，参考 React Bits 的 Album Rail）：每个系列一张封面，中间一张最大，两边的斜着往后排、越远越小越淡；
- * 自己每 2.6 秒往下转一张，手指左右滑、点两边那张都能换，点中间那张进这个系列。下面写系列名和张数。
+ * 首页轨道里一开始摆的几张（2026-12-05 Ruby 挑的）：蒙娜丽莎在中间，左边两张、右边三张。
+ * 先列中间和右边（往后自动转的方向），左边两张放在整条的最后，转一圈回来正好接上
+ */
+const RAIL_RIGHT = ['wp-01-mona-lisa', 'inuyasha-inuyasha', 'conan-haibara', 'hhyq-fei'];
+const RAIL_LEFT = ['idv-geisha', 'wp-10-liberty-leading-the-people']; // 从左往右：红蝶、自由引导人民
+const RAIL_PER_SERIES = 3; // 其余的每个系列取几张（封面先），打乱了排在中间
+
+interface RailItem { p: LibraryPattern; series: { id: string; name: string }; count: number }
+
+/** 轨道的整条：挑好的几张开头和结尾，其余系列各取几张、随机打乱放中间。挑的图不在这份图纸库里（比如小工具版没有）就跳过 */
+function railItems(lib: Library): RailItem[] {
+  const { groups } = groupSeries({ ...lib, patterns: lib.patterns.filter(p => !p.variantOf) });
+  const all: RailItem[] = groups.flatMap(g => g.patterns.map(p => ({ p, series: g.series, count: g.patterns.length })));
+  const byId = new Map(all.map(x => [x.p.id, x]));
+  const chosen = new Set([...RAIL_RIGHT, ...RAIL_LEFT]);
+  const pick = (ids: string[]) => ids.map(id => byId.get(id)).filter((x): x is RailItem => !!x);
+  const rest = groups.flatMap(g => {
+    const cover = g.patterns.find(p => p.id === g.series.cover);
+    const ps = [...(cover ? [cover] : []), ...g.patterns.filter(p => p !== cover)].filter(p => !chosen.has(p.id));
+    return ps.slice(0, RAIL_PER_SERIES).map(p => byId.get(p.id)!);
+  });
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [...pick(RAIL_RIGHT), ...rest, ...pick(RAIL_LEFT)];
+}
+
+/**
+ * G：图纸轨道（2026-12-05 Ruby 定的方向，参考 React Bits 的 Album Rail）：一张张图纸，中间一张最大，两边的斜着往后排、越远越小越淡；
+ * 自己每 2.6 秒往下转一张，手指左右滑、点两边那张都能换，点中间那张进它所在的系列。下面写图纸名、系列和张数。
  * 系统开了「减少动态效果」就不自动转，只能手动换
  */
 function AlbumRail() {
-  const [picks, setPicks] = useState<Pick[] | null>(null);
+  const [picks, setPicks] = useState<RailItem[] | null>(null);
   const [at, setAt] = useState(0);
   const hold = useRef(0); // 用户动过之后多久内不自动转
   const drag = useRef<number | null>(null); // 手指按下时的横坐标
   const swiped = useRef(false); // 刚滑过：这一下松手不算点（不然在中间那张上滑一下就进系列了）
-  useEffect(() => { loadLibrary().then(l => setPicks(allSeries(l)), () => setPicks([])); }, []);
+  useEffect(() => { loadLibrary().then(l => setPicks(railItems(l)), () => setPicks([])); }, []);
   useEffect(() => {
     if (!picks?.length || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const t = window.setInterval(() => { if (Date.now() > hold.current) setAt(i => (i + 1) % picks.length); }, 2600);
@@ -65,8 +83,9 @@ function AlbumRail() {
   };
   const noClickAfterSwipe = (e: ReactMouseEvent) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } };
   const cur = picks[at];
+  const title = (k: RailItem) => k.p.name.startsWith(`${k.series.name} · `) ? k.p.name.slice(k.series.name.length + 3) : k.p.name; // 「世界名画 · 蒙娜丽莎」下面已写系列名，只留「蒙娜丽莎」
   return (
-    <section className="showcase sc-rail" aria-label="图纸系列" aria-roledescription="轮播">
+    <section className="showcase sc-rail" aria-label="图纸" aria-roledescription="轮播">
       <div className="rail-stage" onPointerDown={down} onPointerUp={up} onPointerCancel={() => { drag.current = null; }} onClickCapture={noClickAfterSwipe}>
         {picks.map((k, i) => {
           let d = i - at;
@@ -76,19 +95,19 @@ function AlbumRail() {
           if (far > 3) return null;
           const style = { '--d': d, '--far': far, zIndex: 10 - far } as CSSProperties;
           return d === 0 ? (
-            <a key={k.series.id} className="rail-card on" style={style} href={`#/patterns/s/${k.series.id}`} draggable={false} aria-label={`打开 ${k.series.name}`}>
-              <img src={libraryThumb(k.cover.id, k.cover.grid)} alt="" draggable={false} />
+            <a key={k.p.id} className="rail-card on" style={style} href={`#/patterns/s/${k.series.id}`} draggable={false} aria-label={`打开 ${k.series.name}`}>
+              <img src={libraryThumb(k.p.id, k.p.grid)} alt="" draggable={false} />
             </a>
           ) : (
-            <button key={k.series.id} className="rail-card" style={style} onClick={() => go(i)} aria-label={k.series.name} tabIndex={far === 1 ? 0 : -1}>
-              <img src={libraryThumb(k.cover.id, k.cover.grid)} alt="" draggable={false} />
+            <button key={k.p.id} className="rail-card" style={style} onClick={() => go(i)} aria-label={k.p.name} tabIndex={far === 1 ? 0 : -1}>
+              <img src={libraryThumb(k.p.id, k.p.grid)} alt="" draggable={false} />
             </button>
           );
         })}
       </div>
-      <a className="rail-cap" href={`#/patterns/s/${cur.series.id}`} key={cur.series.id}>
-        <b>{cur.series.name}</b>
-        <small>{cur.items.length} 张图纸</small>
+      <a className="rail-cap" href={`#/patterns/s/${cur.series.id}`} key={cur.p.id}>
+        <b>{title(cur)}</b>
+        <small>{cur.series.name} · {cur.count} 张图纸</small>
       </a>
     </section>
   );
