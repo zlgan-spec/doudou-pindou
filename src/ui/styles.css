@@ -1105,8 +1105,11 @@ a { color: inherit; }
   .page-make .bead-row .num { font-size: var(--text-xs); font-weight: 400; color: var(--muted); text-align: center; }
   /* 颜色数量、豆板尺寸：色块条右边两个小按钮，点开从底部升起 */
   .page-make .bead-merge { flex: none; gap: 4px; padding: 0; border: 0; }
-  .page-make .bead-merge + .bead-merge { margin-left: -2px; }
-  .page-make .bead-merge-head { justify-content: center; min-height: var(--control-s); padding: 0 10px; border-radius: var(--radius-s); background: var(--fill); }
+  /* 两个按钮上下叠在色块条右边（2026-12-05 定），左边色块条能多放几个颜色 */
+  .page-make .bead-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px; }
+  .page-make .bead-list ul { grid-column: 1; grid-row: 1 / span 2; }
+  .page-make .bead-merge { grid-column: 2; }
+  .page-make .bead-merge-head { justify-content: space-between; width: 100%; min-height: 32px; padding: 0 10px; border-radius: var(--radius-s); background: var(--fill); }
   /* 手机上收起时只写当前值加 ▾（「18 色 ▾」「78×78 ▾」）：一眼看到现在是多少，▾ 说明点开能换（2026-12-05 定） */
   .page-make .bead-merge-head span { display: none; }
   .page-make .bead-merge-head { gap: 6px; }
