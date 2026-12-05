@@ -656,10 +656,11 @@ a { color: inherit; }
 .folder-head b { font-size: var(--text-l); font-weight: 600; }
 .folder-head > .btn, .folder-head > b, .folder-head > small { flex: none; white-space: nowrap; } /* 右边的筛选放不下时它自己横滑，这几个不挤不折行 */
 .folder-head small { font-size: var(--text-m); color: var(--muted); font-variant-numeric: tabular-nums; }
-.chips.folder-subs { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 14px; margin: 0 0 0 auto; padding: 0 0 0 8px; } /* 靠这一行右边放，和系列名、张数分开；两个类名压过手机版 .chips 的 margin 简写 */
+.chips.folder-subs { flex: none; flex-wrap: nowrap; align-items: center; overflow: visible; gap: 4px; margin: 0 0 0 -4px; padding: 0; } /* 紧跟在张数后面，括号括起来（2026-12-05 Ruby 定）；不横滑。两个类名压过手机版 .chips 的横滑和 margin */
+.folder-subs .paren, .folder-subs .sep { font-size: var(--text-m); color: var(--faint); }
 @media (max-width: 359px) { .color-tools .chips.folder-subs button small { display: none; } } /* 小屏放不下：组别只写名字 */
 /* 组别（求生者 / 监管者）是文字，不是按钮：没选是灰字，选中是黑字加粗（2026-12-05 Ruby 定）。点击区仍和这一行一样高 */
-.color-tools .chips.folder-subs button, .color-tools .chips.folder-subs button.on { flex: none; min-height: var(--tool-h); padding: 0; align-items: center; gap: 4px; white-space: nowrap; background: none; box-shadow: none; border-radius: 0; font-size: var(--text-m); font-weight: 500; color: var(--muted); }
+.color-tools .chips.folder-subs button, .color-tools .chips.folder-subs button.on { flex: none; min-height: var(--tool-h); padding: 0; align-items: center; gap: 2px; white-space: nowrap; background: none; box-shadow: none; border-radius: 0; font-size: var(--text-m); font-weight: 500; color: var(--muted); }
 .color-tools .chips.folder-subs button.on { color: var(--ink); font-weight: 600; }
 .color-tools .chips.folder-subs button small, .color-tools .chips.folder-subs button.on small { color: var(--faint); opacity: 1; }
 .pattern-grid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 14px; }

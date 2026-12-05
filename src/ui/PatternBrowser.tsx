@@ -1,7 +1,7 @@
 // 图纸库和我的收藏共用的浏览方式（照着色卡库）：搜索框 + 一排标签 + 缩略图网格，点图放大看整张图纸，旁边一键下载。
 // 图纸库：顶上一排按系列筛；「全部」里同一个系列的图纸放在一起、每个系列另起一行，卡片只放图。
 import type { CardLayer } from '../core/cardLayer';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ScrollBar, TOOL_GAP } from './ScrollBar';
 import { SIZES, boardLabel, type SizeId, type StyleId } from '../core/config';
 import { beadCount, legendOf, type Grid } from '../core/grid';
@@ -251,15 +251,20 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
           <div className="folder-head">
             <button className="btn link" onClick={() => go(null)}>← 全部系列</button>
             <b>{openFolder!.name}</b><small>{openFolder!.items.length}</small>
-            {/* 能分组的系列（第五人格的求生者 / 监管者）：筛选跟在系列名右边，同一行一起固定在顶部，不另占一行 */}
+            {/* 能分组的系列（第五人格的求生者 / 监管者）：紧跟在张数后面、括号括起来的文字，点了筛选；和系列名一起固定在顶部 */}
             {folderSubs.length > 0 && (
               <div className="chips sub folder-subs" ref={folderSubsRef} role="tablist" aria-label="标签">
                 {/* 没有「全部」：默认就是全部，点一个只看这一组，再点一下取消；点另一个直接换过去（2026-12-05 Ruby 定） */}
-                {folderSubs.map(c => (
-                  <button key={c.name} role="tab" aria-selected={subOn === c.name} className={subOn === c.name ? 'on' : ''} onClick={() => setSub(subOn === c.name ? null : c.name)}>
-                    {c.name}<small>{c.n}</small>
-                  </button>
+                <span className="paren" aria-hidden>(</span>
+                {folderSubs.map((c, i) => (
+                  <Fragment key={c.name}>
+                    {i > 0 && <span className="sep" aria-hidden>/</span>}
+                    <button role="tab" aria-selected={subOn === c.name} className={subOn === c.name ? 'on' : ''} onClick={() => setSub(subOn === c.name ? null : c.name)}>
+                      {c.name}<small>{c.n}</small>
+                    </button>
+                  </Fragment>
                 ))}
+                <span className="paren" aria-hidden>)</span>
               </div>
             )}
           </div>
