@@ -133,7 +133,6 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
   const toggleChosen = (id: string) => setChosen(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const stopSelecting = () => { setSelecting(false); setChosen(new Set()); };
   const catsRef = useRef<HTMLDivElement>(null);
-  const subsRef = useRef<HTMLDivElement>(null);
   const folderSubsRef = useRef<HTMLDivElement>(null);
   const library = series.length > 0;
   const [query, setQuery] = useState('');
@@ -221,7 +220,7 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
         <div className="search-row">
           <label className="search">
             <svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-            <input value={query} onChange={e => setQuery(e.target.value)} placeholder={library ? '搜名字或系列' : '搜名字或标签'} maxLength={20} aria-label="搜索图纸" />
+            <input value={query} onChange={e => setQuery(e.target.value)} placeholder={library ? '搜名字或系列' : '搜名字'} maxLength={20} aria-label="搜索图纸" />
           </label>
           {filters.sizes.length > 1 && (
             <select className="size-pick" value={size} onChange={e => setSize(e.target.value)} aria-label="豆板尺寸">
@@ -232,25 +231,14 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
           {onRemove && items.length > 0 && <button className={`btn pill select-toggle ${selecting ? 'on' : ''}`} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? '完成' : '选择'}</button>}
         </div>
         {/* 第三行随状态换：没进系列时是大类标签；进了系列换成「← 全部系列 + 系列名 + 组别」（2026-12-05 定：固定区始终只有搜索一行 + 这一行） */}
-        {filters.cats.length > 1 && !inFolder && (
+        {/* 我的收藏不出标签（2026-12-05 定：全部、游戏人物、求生者这些按钮先不要，以后再做收藏的分类） */}
+        {library && filters.cats.length > 1 && !inFolder && (
           <>
             <ScrollBar target={catsRef} axis="x" gap={TOOL_GAP} deps={[filters.cats.length]} />
             <div className="chips" ref={catsRef} role="tablist" aria-label="大类">
               <button role="tab" aria-selected={!cat} className={!cat ? 'on' : ''} onClick={() => pickCat(null)}>{ALL}<small>{items.length}</small></button>
               {filters.cats.map(c => (
                 <button key={c.name} role="tab" aria-selected={cat === c.name} className={cat === c.name ? 'on' : ''} onClick={() => pickCat(c.name)}>
-                  {c.name}<small>{c.n}</small>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {!library && filters.subs.length > 0 && (
-          <>
-            <ScrollBar target={subsRef} axis="x" gap={TOOL_GAP} deps={[filters.subs.length, cat]} />
-            <div className="chips sub" ref={subsRef} role="tablist" aria-label="标签">
-              {filters.subs.map(c => (
-                <button key={c.name} role="tab" aria-selected={sub === c.name} className={sub === c.name ? 'on' : ''} onClick={() => setSub(sub === c.name ? null : c.name)}>
                   {c.name}<small>{c.n}</small>
                 </button>
               ))}
