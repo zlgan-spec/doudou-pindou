@@ -13,7 +13,7 @@ export const copy: Copy = {
   exportTitle: '下载高清图纸 PNG，拖回来能接着改',
   sheetExportLabel: '下载图纸',
   viewerHint: '下载的 PNG 拖回「做豆图」就能接着改',
-  viewerHintSizes: n => `有 ${n} 个尺寸，选好尺寸再下载`,
+  viewerHintSizes: n => `该图纸有${'零一两三四五六七八九'[n] ?? n}个尺寸，记得勾选合适的豆板尺寸，再点击按钮哦`,
   mineNote: '收藏只保存在当前浏览器，换设备前先导出备份',
   colorPicked: code => `已复制 ${code}`,
   colorsHint: '点色卡即可复制色号',
