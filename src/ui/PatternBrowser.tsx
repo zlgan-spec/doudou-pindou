@@ -207,7 +207,7 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
   let n = 0;
   return (
     <>
-      <div className="color-tools">
+      <div className={`color-tools ${openFolder && !q ? 'in-folder' : ''}`}>
         <div className="search-row">
           <label className="search">
             <svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -245,14 +245,14 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
             </div>
           </>
         )}
+        {openFolder && !q && (
+          <div className="folder-head">
+            <button className="btn link" onClick={() => go(null)}>← 全部系列</button>
+            <b>{openFolder.name}</b><small>{openFolder.items.length}</small>
+          </div>
+        )}
       </div>
 
-      {openFolder && !q && (
-        <div className="folder-head">
-          <button className="btn link" onClick={() => go(null)}>← 全部系列</button>
-          <b>{openFolder.name}</b><small>{openFolder.items.length}</small>
-        </div>
-      )}
       {folderSubs.length > 0 && (
         <div className="chips sub folder-subs" ref={folderSubsRef} role="tablist" aria-label="标签">
           <button role="tab" aria-selected={!subOn} className={!subOn ? 'on' : ''} onClick={() => setSub(null)}>{ALL}<small>{openFolder?.items.length}</small></button>

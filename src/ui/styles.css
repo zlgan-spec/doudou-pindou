@@ -650,12 +650,10 @@ a { color: inherit; }
   .folder:hover .folder-papers img:nth-child(3) { transform: translate(50%, -4%) rotate(7deg); }
 }
 .folder:active { transform: scale(0.98); }
-.folder-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-/* 往下滑看图纸时，「← 全部系列 + 系列名」吸在顶栏下面，随时能返回（2026-12-05 Ruby 提）。底色铺满整行，盖住滑过去的卡片 */
-.folder-head { position: sticky; top: calc(var(--top-inset, 0px) + var(--topbar-h, 59px)); z-index: 5; margin: 0 calc(-1 * var(--content-gutter)); padding: var(--search-gap) var(--content-gutter); background: var(--bg); }
-.color-tools + .folder-head { margin-top: calc(-1 * var(--search-gap)); } /* 吸顶行上下自带一份统一间距，抵掉上面多出的一份：滚动条→标题→卡片都是 --search-gap */
-.folder-head .btn.link { min-height: 0; padding: 6px 8px 6px 0; margin: -6px 0; font-size: var(--text-l); color: var(--muted); } /* 点击区上下各留 6px，但不把这一行撑高 */
-.folder-head b { font-size: var(--title-s); }
+/* 打开一个系列时，「← 全部系列 + 系列名」放在吸顶的工具条（.color-tools）最后一行，和搜索、标签一起固定在顶栏下面 */
+.folder-head { display: flex; align-items: baseline; gap: 10px; margin-top: calc(var(--search-gap) + var(--sbar-size)); } /* 上面让出标签下的滚动条：标签→滚动条→这一行都是 --search-gap */
+.folder-head .btn.link { min-height: 0; padding: 6px 8px 6px 0; margin: -6px 0; font-size: var(--text-m); color: var(--muted); } /* 点击区上下各留 6px，但不把这一行撑高 */
+.folder-head b { font-size: var(--text-l); font-weight: 600; }
 .folder-head small { font-size: var(--text-m); color: var(--muted); font-variant-numeric: tabular-nums; }
 .chips.folder-subs { margin-top: 0; margin-bottom: 10px; } /* 两个类名：压过手机版 .chips 的 margin 简写，不然下边距被清成 0 */
 .pattern-grid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 14px; }
@@ -731,12 +729,15 @@ a { color: inherit; }
 .prompt-list pre { white-space: pre-wrap; font: inherit; font-size: var(--text-m); line-height: 1.8; margin: 14px 0 0; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); user-select: all; }
 
 /* ---------- 色卡库 ---------- */
-.color-tools { display: flex; flex-direction: column; gap: var(--search-gap); margin-bottom: calc(var(--search-gap) * 2 + var(--sbar-size)); } /* 下面留出：间距 + 滚动条 + 间距 */
-.color-tools .search, .color-tools .size-pick { height: var(--control-s); } /* 和下面一排标签一样高 */
+/* 图纸库、色卡库顶部的工具条（搜索、尺寸、标签、滚动条，进系列后再加一行系列名）：往下滑时固定在顶栏下面，随时能搜、换标签、返回（2026-12-05 Ruby 提）。
+   底色铺满整行，盖住滑过去的卡片；下面留出：间距 + 滚动条 + 间距。控件比别处矮一点（--tool-h），固定后少占屏幕 */
+.color-tools { --tool-h: 32px; position: sticky; top: calc(var(--top-inset, 0px) + var(--topbar-h, 59px)); z-index: 5; display: flex; flex-direction: column; gap: var(--search-gap); margin: calc(-1 * var(--search-gap)) calc(-1 * var(--content-gutter)) 0; padding: var(--search-gap) var(--content-gutter) calc(var(--search-gap) * 2 + var(--sbar-size)); background: var(--bg); }
+.color-tools.in-folder { padding-bottom: var(--search-gap); }
+.color-tools .search, .color-tools .size-pick { height: var(--tool-h); } /* 和下面一排标签一样高 */
 .color-tools .search { padding: 0 14px; gap: 8px; }
 .color-tools .search input { font-size: var(--text-m); }
 .color-tools .size-pick { padding: 0 36px 0 14px; background-position: right 14px center; font-size: var(--text-m); }
-.color-tools .chips button { min-height: var(--control-s); align-items: center; }
+.color-tools .chips button { min-height: var(--tool-h); padding-top: 0; padding-bottom: 0; align-items: center; }
 .search { display: flex; align-items: center; gap: 10px; height: var(--control-l); padding: 0 20px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); transition: border-color 0.15s, box-shadow 0.15s; }
 .search:focus-within { border-color: var(--ink); box-shadow: var(--ring-focus); }
 .search svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
@@ -1139,7 +1140,7 @@ a { color: inherit; }
 /* 用了统一滚动条的地方，系统滚动条藏掉，免得两条 */
 .chips, .palette-scroll, .page-make .sheet-view, .page-make .tool-rail, .viewer-sheet { scrollbar-width: none; }
 .chips::-webkit-scrollbar, .palette-scroll::-webkit-scrollbar, .page-make .sheet-view::-webkit-scrollbar, .page-make .tool-rail::-webkit-scrollbar, .viewer-sheet::-webkit-scrollbar { display: none; }
-.color-tools, .sheet-stage { position: relative; }
+.sheet-stage { position: relative; } /* .color-tools 是 sticky，本身就能给滚动条定位 */
 
 /* 触屏上不画焦点框：弹窗打开时浏览器会把焦点放到第一个按钮上，给它套一圈黑框（键盘用户才需要） */
 @media (pointer: coarse) { :focus-visible, .nav-links a:focus-visible { outline: none; } }
