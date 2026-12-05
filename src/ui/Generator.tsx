@@ -222,6 +222,12 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
     void generateInBackground(last.input, last.options, true).then(grid => setRich({ genId: at, grid }));
   };
 
+  // 「颜色数量」往左：用原图按 n 色重新出图（平滑力度跟着加大）
+  const fewerColors = (n: number, smooth: number) => {
+    const last = lastInput.current!;
+    return generateInBackground(last.input, { ...last.options, maxColors: n, smooth });
+  };
+
   // again = 同一张原图换尺寸 / 抠图重新生成：还是这张图纸，名字和收藏都留着（收藏跟着换成新生成的）
   const generate = useCallback(async (src: Source, sz: Sizing, styleId: StyleId, bg: boolean, again = false): Promise<void> => {
     const id = ++requestId.current;
@@ -603,7 +609,7 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
                 </>
               ) : status || null}
               onToggleStar={toggleStar}
-              colorRange={source && lastInput.current ? { base: baseColors, rich: rich?.genId === genId ? rich.grid : null, onOpen: requestRich } : undefined}
+              colorRange={source && lastInput.current ? { base: baseColors, rich: rich?.genId === genId ? rich.grid : null, onOpen: requestRich, fewer: fewerColors } : undefined}
               sizing={source ? { value: sizing, onChange: setSizing, aspect } : undefined}
               name={docName}
               onRename={rename}

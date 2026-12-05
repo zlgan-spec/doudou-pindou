@@ -116,7 +116,7 @@ interface Props {
   /** 有原图时才能对照 */
   reference?: Reference | null;
   /** 有原图时「颜色数量」才能往右加：base 是刚生成时的色数（滑块正中），rich 是用原图按尽量多的颜色生成的一份（点开时 onOpen 在后台算，算好前为 null） */
-  colorRange?: { base: number; rich: Grid | null; onOpen: () => void };
+  colorRange?: { base: number; rich: Grid | null; onOpen: () => void; fewer?: (n: number, smooth: number) => Promise<Grid> };
   /** 有原图时才能换尺寸（用原图重新生成） */
   sizing?: { value: Sizing; onChange: (v: Sizing) => void; aspect?: number };
 }
@@ -1202,14 +1202,38 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
     setMerged({ changes: all, from: merged?.from ?? legend.length });
     apply(next);
   };
+  // 往左（有原图时）：用原图按 n 色重新出图，色数越少平滑越强（颜色不走样，色块更整）。
+  // 换掉的是整张图，之前的手改会没：只在上次出图之后又手动改过时问一句（拖滑块本身不算手改）
+  const [fewerBusy, setFewerBusy] = useState(false);
+  // 出图、滑块换出来的图（撤销回去也还是它们）：当前图在这里面就说明没手改过
+  const untouched = useRef(new WeakSet<Grid>([doc.grid]));
+  const fewer = async (n: number) => {
+    if (!colorRange?.fewer) return;
+    if (!untouched.current.has(doc.grid) && !window.confirm('减少颜色会按原图重新出图，你改过的地方会丢掉，继续吗？')) return;
+    setFewerBusy(true);
+    try {
+      const base = Math.max(3, colorRange.base);
+      const smooth = 1 + 2.5 * Math.min(1, Math.max(0, (base - n) / (base - 2)));
+      const grid = await colorRange.fewer(n, smooth);
+      const next = doc.mirrored ? mirrorGrid(grid) : grid;
+      setMerged(null);
+      setOutlined(null);
+      setDenoised(null);
+      untouched.current.add(next);
+      apply(next);
+    } finally {
+      setFewerBusy(false);
+    }
+  };
   const commitColors = () => {
     const n = targetN;
     setTarget(null);
-    if (n < cur) return doMerge(n);
+    if (n < cur) return colorRange?.fewer ? void fewer(n) : doMerge(n);
     const rich = colorRange?.rich;
     if (n === cur || !rich) return;
     // 往右：整张换成多色版合并到 n 色（镜像过就跟着翻）；之前记下的描边、降噪、合并位置都对不上了，清掉
     const next = reduceColors(doc.mirrored ? mirrorGrid(rich) : rich, n);
+    untouched.current.add(next);
     setMerged(null);
     setOutlined(null);
     setDenoised(null);
@@ -1514,6 +1538,8 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
       )}
 
       <div className={`sheet-stage ${full ? 'full' : ''}`}>
+        {/* 出图、换尺寸、减少颜色要等一下时，图纸正中间转圈（等得很短就不出，免得一闪） */}
+        {(busy || fewerBusy) && <div className="sheet-loading" role="status" aria-label="正在生成图纸"><span><i /></span></div>}
         {/* 统一的细滚动条：图纸放大后横竖各一条，工具栏放不下时一条 */}
         {narrow && <><ScrollBar target={viewRef} axis="x" inside deps={[zoom]} /><ScrollBar target={viewRef} axis="y" deps={[zoom]} /><ScrollBar target={railRef} axis="x" inside /></>}
       <div
@@ -1795,7 +1821,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
             {mergeOpen && (
               <>
                 <div className={`bead-range ${capped ? 'capped' : ''}`}>
-                  <input type="range" min={0} max={100} value={toP(targetN)} disabled={busy} aria-label="颜色数量"
+                  <input type="range" min={0} max={100} value={toP(targetN)} disabled={busy || fewerBusy} aria-label="颜色数量"
                     onChange={e => { setTarget(toN(capped ? Math.min(50, Number(e.target.value)) : Number(e.target.value))); commitSoon(); }} onPointerUp={commitNow} onPointerCancel={commitNow} onTouchEnd={commitNow} onKeyUp={commitNow} />
                 </div>
                 {merged && <p className="bead-merge-note">原来 {merged.from} 色<button className="btn link small" onClick={undoMerge}>撤销</button></p>}

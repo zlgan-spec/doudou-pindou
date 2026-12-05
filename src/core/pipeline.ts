@@ -18,6 +18,8 @@ export interface PatternOptions {
   maxColors?: number;
   /** 自定义尺寸：图案按比例放进 w×h 颗以内（不留边），再放到能装下它的豆板上；超过 104 用几块 104 板拼。size 只管色数和清理力度 */
   fit?: { w: number; h: number };
+  /** 照片：平滑力度倍数（默认 1），见 PhotoOptions.smooth */
+  smooth?: number;
 }
 
 export interface PatternInput {

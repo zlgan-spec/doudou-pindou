@@ -25,6 +25,8 @@ export interface PhotoOptions {
   fit?: { w: number; h: number };
   /** 留住细碎的颜色：不清孤豆、不并零碎色（「颜色数量」往右加色用的多色版） */
   keepShades?: boolean;
+  /** 平滑力度倍数（默认 1）：「颜色数量」往左拉时跟着加大，色块更整、零碎豆更少 */
+  smooth?: number;
 }
 
 const ISOLATED_MERGE = 0.12; // 孤豆和周围最多的颜色差这么多以内才换（再远就是眼睛、高光这类真细节）
@@ -117,6 +119,51 @@ function cellMeans(input: PhotoInput, cols: number, rows: number, box: { x0: num
     }
   }
   return out;
+}
+
+const VOTE_FALLBACK = 0.26; // 票数最多的色号占不到这么多（格里颜色太杂）：不投票，照旧用平均色
+
+/**
+ * 每格投票取色：格内每个像素各自找最近色号，票数最多的当这格的色号（和 cellMeans 同一套格子）。
+ * 赢了的格，后面平滑、并碎块对照的「原图色」换成投给它的那些像素的平均，不然会被平滑抹回取平均的结果；
+ * 票太散的格和 cellMeans 算不出的格（means 为 null）保持原样
+ */
+function voteCells(input: PhotoInput, cols: number, rows: number, box: { x0: number; y0: number; x1: number; y1: number },
+  means: (Lab | null)[], codes: (string | null)[]): { codes: (string | null)[]; means: (Lab | null)[] } {
+  const { image, mask } = input;
+  const bw = box.x1 - box.x0, bh = box.y1 - box.y0;
+  const memo = new Map<number, string>();
+  const outCodes = codes.slice(), outMeans = means.slice();
+  const votes = new Map<string, { n: number; r: number; g: number; b: number }>();
+  for (let gy = 0; gy < rows; gy++) {
+    const ya = box.y0 + Math.floor((gy * bh) / rows), yb = Math.min(image.height, Math.max(ya + 1, box.y0 + Math.floor(((gy + 1) * bh) / rows)));
+    for (let gx = 0; gx < cols; gx++) {
+      const cell = gy * cols + gx;
+      if (!means[cell]) continue;
+      const xa = box.x0 + Math.floor((gx * bw) / cols), xb = Math.min(image.width, Math.max(xa + 1, box.x0 + Math.floor(((gx + 1) * bw) / cols)));
+      votes.clear();
+      let total = 0;
+      for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) {
+        const i = y * image.width + x;
+        if ((mask ? mask.data[i] : image.data[i * 4 + 3] / 255) < 0.5) continue;
+        const r = image.data[i * 4], g = image.data[i * 4 + 1], b = image.data[i * 4 + 2];
+        const key = (r << 16) | (g << 8) | b;
+        let code = memo.get(key);
+        if (!code) memo.set(key, (code = nearest(rgbToLab(r, g, b), PALETTE).code));
+        const v = votes.get(code) ?? { n: 0, r: 0, g: 0, b: 0 };
+        v.n++; v.r += LINEAR[r]; v.g += LINEAR[g]; v.b += LINEAR[b];
+        votes.set(code, v);
+        total++;
+      }
+      let top: string | null = null, best = 0;
+      for (const [code, v] of votes) if (v.n > best) [top, best] = [code, v.n];
+      if (!top || best / total < VOTE_FALLBACK) continue;
+      const v = votes.get(top)!;
+      outCodes[cell] = top;
+      outMeans[cell] = rgbToLab(toSrgb(v.r / v.n), toSrgb(v.g / v.n), toSrgb(v.b / v.n));
+    }
+  }
+  return { codes: outCodes, means: outMeans };
 }
 
 // 收色时锁住的显眼色：近黑、近白（眼睛、高光）占到 0.1%，很艳的颜色（嘴唇、红围巾）占到 0.5%，就不并掉；最多锁上限的三分之一
@@ -228,10 +275,10 @@ function mergeFragments(codes: (string | null)[], cols: number, rows: number, me
 // 短边超过 120 不跑（大图噪点不显眼，也省时间）；最多 6 遍，没有格子再变就停
 const SMOOTH_PROTECT = 0.4, SMOOTH_MAX_SHORT = 120, SMOOTH_PASSES = 6;
 const smoothLambda = (short: number) => (short <= 30 ? 0.25 : short <= 50 ? 0.18 : short <= 80 ? 0.12 : 0.07);
-function smoothCells(codes: (string | null)[], cols: number, rows: number, means: (Lab | null)[], protect: Float32Array): (string | null)[] {
+function smoothCells(codes: (string | null)[], cols: number, rows: number, means: (Lab | null)[], protect: Float32Array, scale = 1): (string | null)[] {
   const short = Math.min(cols, rows);
   if (short > SMOOTH_MAX_SHORT) return codes;
-  const lambda = smoothLambda(short);
+  const lambda = smoothLambda(short) * scale;
   const allowed = [...new Set(codes.filter((c): c is string => !!c))].map(c => colorOf(c));
   const pair = new Map<string, number>();
   const dist = (a: string, b: string) => {
@@ -373,7 +420,7 @@ export function generateFromPhoto(input: PhotoInput, options: PhotoOptions): Gri
   const rows = bw >= bh ? Math.max(1, Math.round((longSide * bh) / bw)) : longSide;
 
   // 1. 逐格平均色 → 最近色号（同一个颜色只算一次）
-  const means = cellMeans(input, cols, rows, box);
+  let means = cellMeans(input, cols, rows, box);
   const memo = new Map<string, string>();
   let codes: (string | null)[] = means.map(lab => {
     if (!lab) return null;
@@ -382,12 +429,14 @@ export function generateFromPhoto(input: PhotoInput, options: PhotoOptions): Gri
     if (!code) memo.set(key, (code = nearest(lab, PALETTE).code));
     return code;
   });
+  // 比 78 大的板、保留背景：改成每格投票取色（2026-12-05 比过 5 张照片，104 上比取平均更清楚；52、78 取平均更好，不改）
+  if (keepBackground && Math.max(cols, rows) > SIZES.medium.board) ({ codes, means } = voteCells(input, cols, rows, box, means, codes));
 
   // 2–4. 收敛色数 → 清孤豆 → 零碎色
   codes = capPhotoColors(codes, options.maxColors ?? size.autoMaxColors);
   if (!options.keepShades) {
     const protect = protection(means, cols, rows);
-    codes = smoothCells(codes, cols, rows, means, protect);
+    codes = smoothCells(codes, cols, rows, means, protect, options.smooth ?? 1);
     codes = mergeIsolated(codes, cols, rows);
     codes = mergeFragments(codes, cols, rows, means, protect);
     const bg = findBackground(means, cols, rows);
