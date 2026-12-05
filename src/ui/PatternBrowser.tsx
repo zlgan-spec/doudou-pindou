@@ -6,6 +6,7 @@ import { ScrollBar, TOOL_GAP } from './ScrollBar';
 import { SIZES, boardLabel, type SizeId, type StyleId } from '../core/config';
 import { beadCount, legendOf, type Grid } from '../core/grid';
 import { renderSheet } from '../render/sheet';
+import { FinishedView } from './FinishedView';
 import { SheetStage } from './SheetStage';
 import { DETAIL_TAGS, buildFilters, nameInSeries, patternSizeLabels, primaryCategory, sizeOf } from './library';
 import { platform } from '@platform';
@@ -315,6 +316,8 @@ function Viewer({ item: card, prefer, actions, onClose, onStep }: { item: Browse
   // 同一张图有几个尺寸：默认看卡片上的那个（正按尺寸筛选时看筛的那个），在信息栏里切换。
   // 选过的尺寸翻页时一直沿用（选了 78 就一直看 78）；下一张没有这个尺寸就看它的默认；关掉大图后回到默认
   const [picked, setPicked] = useState<string | null>(null);
+  // 看图纸还是看成品：翻页时沿用（挑图时可以一直看成品）
+  const [look, setLook] = useState<'sheet' | 'finished'>('sheet');
   const item = card.sizes?.find(v => picked && sizeLabel(v.grid) === picked)
     ?? card.sizes?.find(v => prefer && sizeLabel(v.grid) === prefer)
     ?? card;
@@ -371,7 +374,11 @@ function Viewer({ item: card, prefer, actions, onClose, onStep }: { item: Browse
     >
       <div className="viewer-left">
         {/* 换图时看图区整个重来：缩放回到整张 */}
-        <SheetStage key={item.id} item={item} />
+        {look === 'sheet' ? <SheetStage key={item.id} item={item} /> : <FinishedView key={item.id} grid={item.grid} />}
+        <div className="seg mini viewer-look" role="tablist" aria-label="看图纸还是看成品">
+          <button role="tab" aria-selected={look === 'sheet'} className={look === 'sheet' ? 'on' : ''} onClick={() => setLook('sheet')}>图纸</button>
+          <button role="tab" aria-selected={look === 'finished'} className={look === 'finished' ? 'on' : ''} onClick={() => setLook('finished')}>成品</button>
+        </div>
         {onStep && (
           <>
             <button className="viewer-step prev" onClick={() => onStep(-1)} aria-label="上一张" title="上一张（← / ↑）">

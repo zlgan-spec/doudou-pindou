@@ -572,6 +572,8 @@ a { color: inherit; }
 .float-btn { width: var(--control-m); height: var(--control-m); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-1); transition: background 0.15s, transform 0.15s; }
 .float-btn:hover:not(:disabled) { background: var(--fill); }
 .float-btn:active:not(:disabled) { transform: scale(0.96); }
+.float-btn.finished-btn { width: auto; padding: 0 14px; font-size: var(--text-s); font-weight: 600; } /* 带字：一眼看得出能看成品 */
+.float-btn.finished-btn[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 .float-btn:disabled { color: var(--faint); box-shadow: none; }
 .float-btn[aria-pressed='true'], .float-btn[aria-pressed='true']:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--on-ink); } /* 按下后悬停也保持深底，白图标才看得见 */
 .float-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -719,6 +721,15 @@ a { color: inherit; }
 .viewer-left { position: relative; min-height: 0; display: grid; }
 .viewer-step { position: absolute; top: 50%; z-index: 2; width: 40px; height: 40px; margin-top: -20px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); transition: background 0.15s; }
 .viewer-step:hover { background: var(--fill); }
+/* 大图左上角：看图纸 / 看成品 */
+.viewer-look { position: absolute; top: 12px; left: 12px; z-index: 2; box-shadow: var(--shadow-1); }
+/* 成品预览：整张放进看图区，竖线从左往右扫过去揭开 */
+.finished-view { position: relative; min-height: 0; display: grid; place-items: center; padding: 20px; overflow: hidden; background: var(--fill); }
+.finished-fit { position: relative; display: grid; max-width: 100%; max-height: 100%; opacity: 0; }
+.finished-fit canvas { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: var(--radius-s); }
+.finished-fit.on { opacity: 1; -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); animation: finished-reveal 0.7s var(--ease-out) both; }
+.finished-fit i { position: absolute; top: 0; bottom: 0; left: 100%; width: 2px; transform: translateX(-50%); background: var(--surface); box-shadow: var(--shadow-1); opacity: 0; }
+.finished-fit.on i { animation: finished-line 0.7s var(--ease-out) both; }
 .viewer-step.prev { left: 14px; }
 .viewer-step.next { right: 14px; }
 .viewer-step svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

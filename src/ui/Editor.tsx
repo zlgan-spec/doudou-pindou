@@ -130,10 +130,10 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const detailRef = useRef<HTMLCanvasElement>(null); // 大图放大后叠在上面的清晰画布，只画看得见的那一块
   // 网格视图：全部 → 只留每 10 格粗线 → 不显示 → 全部，只改屏幕上的看法，导出照常带完整网格
-  // 第四种「预览」：看拼好、熨平之后的成品样子（竖线从左往右扫过去，扫过的地方变成成品）；再点一下回到图纸
+  // 第四种「预览」：网格和色号都不显示，看整体效果
   const [gridView, setGridView] = useState<'all' | 'major' | 'none' | 'preview'>('all');
   const GRID_NEXT = { all: 'major', major: 'none', none: 'preview', preview: 'all' } as const;
-  const GRID_LABEL = { all: '网格：全部', major: '网格：只留每 10 颗粗线', none: '网格：不显示', preview: '成品预览：拼好、熨平后的样子' } as const;
+  const GRID_LABEL = { all: '网格：全部', major: '网格：只留每 10 颗粗线', none: '网格：不显示', preview: '预览：网格和色号都不显示' } as const;
   const gridLines = gridView === 'preview' ? 'none' : gridView;
   const showCodes = gridView !== 'preview';
 
@@ -384,10 +384,11 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
   const finishedRef = useRef<HTMLCanvasElement>(null);
   const [finished, setFinished] = useState<{ s: number; pad: number; sweep: number; image: ImageData } | null>(null);
   const [finishedBusy, setFinishedBusy] = useState(false);
+  const [showFinished, setShowFinished] = useState(false); // 右下角「成品」按钮
   const sweepNo = useRef(0);
   const wasPreview = useRef(false);
   useEffect(() => {
-    if (gridView !== 'preview') { wasPreview.current = false; setFinished(null); setFinishedBusy(false); return; }
+    if (!showFinished) { wasPreview.current = false; setFinished(null); setFinishedBusy(false); return; }
     const entering = !wasPreview.current;
     wasPreview.current = true;
     if (entering) setFinishedBusy(true);
@@ -400,7 +401,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
       setFinishedBusy(false);
     }, entering ? 30 : 250);
     return () => window.clearTimeout(t);
-  }, [gridView, doc.grid]);
+  }, [showFinished, doc.grid]);
   // 进预览时这层会换一个新的（重放扫过去的动画），所以每次挂上之后再把图画进去
   useLayoutEffect(() => {
     const c = finishedRef.current;
@@ -1809,6 +1810,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
       <div className="float-bar right" data-guide="view">
         {/* 回看新手引导：和网格按钮同一组、同一个样子 */}
         <button className="float-btn guide-btn" onClick={() => setGuideRun(n => n + 1)} title="使用引导" aria-label="使用引导">{ICON.help}</button>
+        <button className="float-btn finished-btn" onClick={() => setShowFinished(v => !v)} aria-pressed={showFinished} title="看拼好、熨平后的样子">成品</button>
         <button className="float-btn" onClick={() => setGridView(g => GRID_NEXT[g])} title={`${GRID_LABEL[gridView]}（点一下切换）`} aria-label={GRID_LABEL[gridView]}>
           {ICON[({ all: 'gridAll', major: 'gridMajor', none: 'gridNone', preview: 'gridPreview' } as const)[gridView]]}
         </button>
