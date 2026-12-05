@@ -398,6 +398,9 @@ a { color: inherit; }
 .empty { min-height: 480px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; color: var(--muted); font-size: var(--text-l); border: 1px dashed var(--line); border-radius: var(--radius); }
 .empty a { color: var(--ink); text-underline-offset: 3px; }
 .empty.tall { min-height: 280px; }
+.empty-msg { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.empty-msg b { font-size: var(--title-s); font-weight: 600; color: var(--ink); }
+.empty-msg p { margin: 0; font-size: var(--text-m); line-height: 1.9; }
 
 .result { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 20px; align-items: start; --work-h: clamp(360px, calc(100vh - 117px), 1100px); } /* 色号清单和图纸区同一个高度，上下对齐 */
 .result .bead-list { grid-column: 1; grid-row: 1; } /* 色号清单在左，图纸在右 */

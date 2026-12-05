@@ -75,7 +75,11 @@ export function Mine({ onOpen }: Props) {
 
       {!entries.length ? (
         <div className="empty tall">
-          <p>还没有图纸。在 <a href="#/make">做豆图</a> 里生成的图纸、在 <a href="#/patterns">图纸库</a> 点「开始二创」的图纸，都会自动存在这里。</p>
+          {/* 先一句「没有」，再说图纸从哪来：分开两层，读起来不累 */}
+          <div className="empty-msg">
+            <b>暂无图纸</b>
+            <p>在 <a href="#/make">做豆图</a> 中创建，或在 <a href="#/patterns">图纸库</a> 中二创，<br />图纸将自动保存至此。</p>
+          </div>
         </div>
       ) : (
         <PatternBrowser
