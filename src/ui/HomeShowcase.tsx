@@ -1,10 +1,10 @@
-// 首页标题下面的热门图纸展示（2026-12-05 做了四版给 Ruby 挑，选定前只在本地开发时用 ?home=A|B|C|D 看，正式版不出现）。
-// 图从图纸库的置顶系列里取（第五人格、世界名画、再见爱人……），点了进对应的系列。
-import { useEffect, useState } from 'react';
-import { groupSeries, loadLibrary, refUrl, type Library, type LibraryPattern } from './library';
+// 首页标题下面的图纸展示。正式版用 G（系列封面轨道）；A–F 是 2026-12-05 给 Ruby 挑的旧版，只在本地开发时用 ?home= 看。
+// 图从图纸库的系列里取，点了进对应的系列。
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { categoryRank, groupSeries, loadLibrary, refUrl, type Library, type LibraryPattern } from './library';
 import { libraryThumb } from './Patterns';
 
-export type ShowcaseVariant = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+export type ShowcaseVariant = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
 
 interface Pick { series: { id: string; name: string }; cover: LibraryPattern; items: LibraryPattern[] }
 
@@ -20,7 +20,81 @@ function pinned(lib: Library): Pick[] {
 
 const go = (id: string) => `#/patterns/s/${id}`;
 
+/** 全部系列，排法和图纸库「全部」一样：置顶的按清单先后在前，其余按大类、新的在前 */
+function allSeries(lib: Library): Pick[] {
+  const { groups } = groupSeries({ ...lib, patterns: lib.patterns.filter(p => !p.variantOf) });
+  const latest = (ps: LibraryPattern[]) => ps.reduce((m, p) => (p.addedAt > m ? p.addedAt : m), '');
+  return groups
+    .map((g, order) => ({ g, rank: categoryRank(g.patterns[0].tags), date: latest(g.patterns), order }))
+    .sort((a, b) => Number(!!b.g.series.pinned) - Number(!!a.g.series.pinned)
+      || (a.g.series.pinned ? a.order - b.order : a.rank - b.rank || b.date.localeCompare(a.date) || a.order - b.order))
+    .map(({ g }) => ({ series: g.series, cover: g.patterns.find(p => p.id === g.series.cover) ?? g.patterns[0], items: g.patterns }));
+}
+
 export function HomeShowcase({ variant }: { variant: ShowcaseVariant }) {
+  if (variant === 'G') return <AlbumRail />;
+  return <ShowcaseOld variant={variant} />;
+}
+
+/**
+ * G：系列封面轨道（2026-12-05 Ruby 定的方向，参考 React Bits 的 Album Rail）：每个系列一张封面，中间一张最大，两边的斜着往后排、越远越小越淡；
+ * 自己每 2.6 秒往下转一张，手指左右滑、点两边那张都能换，点中间那张进这个系列。下面写系列名和张数。
+ * 系统开了「减少动态效果」就不自动转，只能手动换
+ */
+function AlbumRail() {
+  const [picks, setPicks] = useState<Pick[] | null>(null);
+  const [at, setAt] = useState(0);
+  const hold = useRef(0); // 用户动过之后多久内不自动转
+  const drag = useRef<number | null>(null); // 手指按下时的横坐标
+  const swiped = useRef(false); // 刚滑过：这一下松手不算点（不然在中间那张上滑一下就进系列了）
+  useEffect(() => { loadLibrary().then(l => setPicks(allSeries(l)), () => setPicks([])); }, []);
+  useEffect(() => {
+    if (!picks?.length || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const t = window.setInterval(() => { if (Date.now() > hold.current) setAt(i => (i + 1) % picks.length); }, 2600);
+    return () => window.clearInterval(t);
+  }, [picks]);
+  if (!picks || !picks.length) return null;
+  const n = picks.length;
+  const go = (i: number) => { hold.current = Date.now() + 6000; setAt(((i % n) + n) % n); };
+  const down = (e: ReactPointerEvent) => { drag.current = e.clientX; swiped.current = false; };
+  const up = (e: ReactPointerEvent) => {
+    const x0 = drag.current; drag.current = null;
+    if (x0 === null) return;
+    const dx = e.clientX - x0;
+    if (Math.abs(dx) > 30) { swiped.current = true; go(at + (dx < 0 ? 1 : -1)); }
+  };
+  const noClickAfterSwipe = (e: ReactMouseEvent) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } };
+  const cur = picks[at];
+  return (
+    <section className="showcase sc-rail" aria-label="图纸系列" aria-roledescription="轮播">
+      <div className="rail-stage" onPointerDown={down} onPointerUp={up} onPointerCancel={() => { drag.current = null; }} onClickCapture={noClickAfterSwipe}>
+        {picks.map((k, i) => {
+          let d = i - at;
+          if (d > n / 2) d -= n;
+          if (d < -n / 2) d += n;
+          const far = Math.abs(d);
+          if (far > 3) return null;
+          const style = { '--d': d, '--far': far, zIndex: 10 - far } as CSSProperties;
+          return d === 0 ? (
+            <a key={k.series.id} className="rail-card on" style={style} href={`#/patterns/s/${k.series.id}`} draggable={false} aria-label={`打开 ${k.series.name}`}>
+              <img src={libraryThumb(k.cover.id, k.cover.grid)} alt="" draggable={false} />
+            </a>
+          ) : (
+            <button key={k.series.id} className="rail-card" style={style} onClick={() => go(i)} aria-label={k.series.name} tabIndex={far === 1 ? 0 : -1}>
+              <img src={libraryThumb(k.cover.id, k.cover.grid)} alt="" draggable={false} />
+            </button>
+          );
+        })}
+      </div>
+      <a className="rail-cap" href={`#/patterns/s/${cur.series.id}`} key={cur.series.id}>
+        <b>{cur.series.name}</b>
+        <small>{cur.items.length} 张图纸</small>
+      </a>
+    </section>
+  );
+}
+
+function ShowcaseOld({ variant }: { variant: ShowcaseVariant }) {
   const [picks, setPicks] = useState<Pick[] | null>(null);
   const [at, setAt] = useState(0);
   useEffect(() => { loadLibrary().then(l => setPicks(pinned(l)), () => setPicks([])); }, []);

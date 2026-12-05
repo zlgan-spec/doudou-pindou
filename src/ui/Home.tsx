@@ -1,4 +1,4 @@
-// 首页：只有一屏——居中的大标题 + 一句说明 + 按钮；鼠标移动时有坐标十字线跟着（HeroCrosshair），不铺图案。
+// 首页：居中的大标题 + 一句说明 + 按钮，下面一条系列封面轨道（HomeShowcase）；鼠标移动时有坐标十字线跟着（HeroCrosshair），不铺图案。
 // 隐藏功能：把图片直接拖进这一屏，松手就去做豆图（粘贴图片在 App 里处理）。
 // 回到改版前的样子（左标题 + 右上传卡片）：git 标签 home-before-beadfield；铺满豆子的那版：home-beadfield-try。
 import { useRef, useState, type CSSProperties, type DragEvent } from 'react';
@@ -8,8 +8,8 @@ import { isHeic } from './loadImage';
 import { Logo } from './Logo';
 import { HomeShowcase, type ShowcaseVariant } from './HomeShowcase';
 
-// 首页展示的版本：选定前只在本地开发时用 ?home=A|B|C|D 看（见 HomeShowcase）
-const SHOWCASE: ShowcaseVariant | null = import.meta.env.DEV ? (new URLSearchParams(window.location.search).get('home') as ShowcaseVariant | null) : null;
+// 标题下面的系列封面轨道（G，2026-12-05 定）。本地开发时还能用 ?home=A…F 看之前那几版对比
+const SHOWCASE: ShowcaseVariant = (import.meta.env.DEV && (new URLSearchParams(window.location.search).get('home') as ShowcaseVariant | null)) || 'G';
 
 interface Props {
   onFile: (file: File) => void;
@@ -25,7 +25,7 @@ export function Home({ onFile }: Props) {
   return (
     <>
     <section
-      className={`frame-row hero-field ${dragging ? 'over' : ''} ${SHOWCASE ? 'with-showcase' : ''}`}
+      className={`frame-row hero-field ${dragging ? 'over' : ''} with-showcase`}
       onDragEnter={e => { if (!hasFiles(e)) return; depth.current++; setDragging(true); }}
       onDragOver={e => { if (hasFiles(e)) e.preventDefault(); }}
       onDragLeave={() => { depth.current = Math.max(0, depth.current - 1); if (!depth.current) setDragging(false); }}
@@ -53,7 +53,7 @@ export function Home({ onFile }: Props) {
         )}
       </div>
     </section>
-    {SHOWCASE && <div className="frame-row"><HomeShowcase variant={SHOWCASE} /></div>}
+    <div className="frame-row"><HomeShowcase variant={SHOWCASE} /></div>
     </>
   );
 }
