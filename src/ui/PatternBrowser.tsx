@@ -29,7 +29,7 @@ export interface BrowserItem {
 
 interface Props {
   items: BrowserItem[];
-  /** 大图下面那排按钮；close 用于点了「改图纸」之类要离开的操作；look 是「看成品 / 看图纸」切换按钮，由各页放在中间 */
+  /** 大图下面那排按钮；close 用于点了「改图纸」之类要离开的操作；look 是「看成品 / 看图纸」切换按钮，由各页放在最前面（顺序：看成品、改图纸、存相册） */
   actions: (item: BrowserItem, close: () => void, look: ReactNode) => ReactNode;
   /** 我的收藏：右上角「选择」，勾几张一起取消收藏 */
   onRemove?: (ids: string[]) => void;

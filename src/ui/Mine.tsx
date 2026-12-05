@@ -1,5 +1,5 @@
 // 我的收藏（顶部导航里单独一个按钮）：用户所有的图纸——做豆图里生成的、图纸库里「改图纸」的都自动存在这里，最近改过的在前。
-// 和图纸库一样搜索、按标签筛、点图放大；大图下面接着改 / 看成品 / 存相册，取消收藏；右上角「选择」可以一次取消几张，取消后能撤销。
+// 和图纸库一样搜索、按标签筛、点图放大；大图下面看成品 / 改图纸 / 存相册，取消收藏；右上角「选择」可以一次取消几张，取消后能撤销。
 // 能下载文件的渠道（网站版）还有导出 / 导入备份；小工具版没有（不能下载文件，选图器也只能选图片）。
 import { platform } from '@platform';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
@@ -90,8 +90,8 @@ export function Mine({ onOpen }: Props) {
             if (!e) return null;
             return (
               <>
-                <button className="btn pill" onClick={() => { close(); onOpen(e); }}>接着改</button>
                 {look}
+                <button className="btn pill" onClick={() => { close(); onOpen(e); }}>改图纸</button>
                 <SheetExportButton onExport={() => downloadSheet(e)} sheet={e} />
                 <button className="btn link viewer-unstar" onClick={() => unstar(e, close)}>取消收藏</button>
               </>

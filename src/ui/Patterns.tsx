@@ -140,8 +140,8 @@ function Library({ onOpen }: { onOpen: Props['onOpen'] }) {
           if (!p) return null;
           return (
             <>
-              <button className="btn pill" onClick={() => startRemix(p, close)}>改图纸</button>
               {look}
+              <button className="btn pill" onClick={() => startRemix(p, close)}>改图纸</button>
               <SheetExportButton onExport={() => downloadSheet(sheetOf(p))} sheet={sheetOf(p)} />
             </>
           );

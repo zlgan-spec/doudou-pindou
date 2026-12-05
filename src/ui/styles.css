@@ -736,7 +736,7 @@ a { color: inherit; }
 .viewer-step:hover { background: var(--fill); }
 /* 成品预览：整张放进看图区，竖线从左往右扫过去揭开 */
 .viewer-pad { position: relative; }
-.viewer-finished { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--fill); opacity: 0; } /* 浅灰底，成品自带米色底和投影（2026-12-05 试过黑底，不好看，改回浅色）；盖住整个看图区，缩放拖动照常 */
+.viewer-finished { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; pointer-events: none; background: var(--fill); opacity: 0; } /* 浅灰底，成品自带米色底和投影（2026-12-05 试过黑底，不好看，改回浅色）；盖住整个看图区，缩放拖动照常 */
 .viewer-finished canvas { position: absolute; display: block; border-radius: var(--radius-s); box-shadow: none; } /* 圆角同原来的成品图，不要图纸那圈描边 */
 .viewer-finished.on { opacity: 1; -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); animation: finished-reveal 0.7s var(--ease-out) both; }
 .viewer-finished i { position: absolute; top: 0; bottom: 0; left: 100%; width: 2px; transform: translateX(-50%); background: var(--surface); box-shadow: var(--shadow-1); opacity: 0; }
@@ -757,7 +757,7 @@ a { color: inherit; }
 .viewer-facts dd { margin: 0; text-align: right; }
 .viewer-facts .seg { margin: -6px 0; } /* 尺寸滑块比文字高，不把这一行撑得比别的行高 */
 .viewer-facts a { color: var(--ink); text-underline-offset: 3px; }
-.viewer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } /* 三个按钮一行、一样宽一样高：改图纸（收藏里是接着改）、看成品、存相册 / 下载图纸（黑色） */
+.viewer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } /* 三个按钮一行、一样宽一样高：看成品、改图纸、存相册（黑色）；网站和小工具同名（2026-12-05 定） */
 /* 和上面的尺寸切换是一套：浅灰底胶囊，按下的「看图纸」变成白底描边（同尺寸切换选中那一格），只有存相册 / 下载是黑的（2026-12-05 定） */
 .viewer-actions .btn { flex: 1 1 0; min-width: 0; height: var(--control-s); padding: 0 8px; white-space: nowrap; }
 .viewer-actions .btn:not(.primary) { background: var(--fill); border-color: transparent; }
