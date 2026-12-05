@@ -77,7 +77,7 @@ const ICON = {
   gridAll: <svg viewBox="0 0 24 24" aria-hidden><rect x="4" y="4" width="16" height="16" rx="1.5" /><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" /></svg>,
   gridMajor: <svg viewBox="0 0 24 24" aria-hidden><rect x="4" y="4" width="16" height="16" rx="1.5" /><path d="M12 4v16M4 12h16" /></svg>,
   gridNone: <svg viewBox="0 0 24 24" aria-hidden><rect x="4" y="4" width="16" height="16" rx="1.5" /></svg>,
-  // 成品预览：一只简洁的眼睛（和 Figma 显示 / 隐藏图层的眼睛一样）
+  // 成品预览：一只简洁的眼睛
   finished: <svg viewBox="0 0 24 24" aria-hidden><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>,
   // 网格的第四档「预览」（不显示网格和色号、只看颜色）：实心方块，和成品预览的眼睛分开
   gridPreview: <svg viewBox="0 0 24 24" aria-hidden><rect x="4" y="4" width="16" height="16" rx="1.5" fill="currentColor" /></svg>,
