@@ -180,7 +180,7 @@ export function reduceColors(grid: Grid, n: number): Grid {
 }
 
 /** 降噪的三档：同色连成一片不到这么多颗的小块，并进旁边的色块（轻 = 一两颗的杂点） */
-export const DENOISE_LEVELS = [3, 6, 12] as const;
+export const DENOISE_LEVELS = [3, 6, 9] as const;
 
 /** 降噪：零碎的同色小块并进旁边的色块，再去掉孤立的小豆；眼睛高光这类关键细节保留。level 1–3 = 轻 / 中 / 强 */
 export function denoise(grid: Grid, level: 1 | 2 | 3 = 1): Grid {
