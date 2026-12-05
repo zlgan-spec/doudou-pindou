@@ -221,7 +221,7 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
             </select>
           )}
         </div>
-        {/* 第三行随状态换：没进系列时是大类标签；进了系列换成「← 全部系列 + 系列名 + 组别」（2026-12-05 Ruby 定：固定区始终只有搜索一行 + 这一行） */}
+        {/* 第三行随状态换：没进系列时是大类标签；进了系列换成「← 全部系列 + 系列名 + 组别」（2026-12-05 定：固定区始终只有搜索一行 + 这一行） */}
         {filters.cats.length > 1 && !inFolder && (
           <>
             <ScrollBar target={catsRef} axis="x" gap={TOOL_GAP} deps={[filters.cats.length]} />
@@ -254,7 +254,7 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
             {/* 能分组的系列（第五人格的求生者 / 监管者）：紧跟在张数后面、括号括起来的文字，点了筛选；和系列名一起固定在顶部 */}
             {folderSubs.length > 0 && (
               <div className="chips sub folder-subs" ref={folderSubsRef} role="tablist" aria-label="标签">
-                {/* 没有「全部」：默认就是全部，点一个只看这一组，再点一下取消；点另一个直接换过去（2026-12-05 Ruby 定） */}
+                {/* 没有「全部」：默认就是全部，点一个只看这一组，再点一下取消；点另一个直接换过去（2026-12-05 定） */}
                 <span className="paren" aria-hidden>(</span>
                 {folderSubs.map((c, i) => (
                   <Fragment key={c.name}>

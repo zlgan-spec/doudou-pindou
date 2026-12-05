@@ -58,7 +58,7 @@
   --gutter: 32px; /* 页边距：顶栏、页脚、做豆图工作区离左右外框的距离（标志在每页同一个位置） */
   --content-gutter: clamp(32px, 5.5vw, 88px); /* 内容页（首页、图纸库、色卡库、条款）正文往里收一些，大屏不贴边 */
   --sbar-size: 3px; /* 自制滚动条的粗细 */
-  --search-gap: 7px; /* 图纸库、色卡库顶部的统一间距：导航线→搜索框→标签→滚动条→内容，每段都是它（ScrollBar.tsx 的 TOOL_GAP 同值）。2026-12-05 Ruby 定为原来标签到搜索框距离（14px）的一半 */
+  --search-gap: 7px; /* 图纸库、色卡库顶部的统一间距：导航线→搜索框→标签→滚动条→内容，每段都是它（ScrollBar.tsx 的 TOOL_GAP 同值）。2026-12-05 定为原来标签到搜索框距离（14px）的一半 */
   --frame: 1480px; /* 所有页面同一个宽度：顶栏跟着它，切页时左上角标志不会挪位置 */
   color-scheme: light;
   font-family: var(--sans);
@@ -158,7 +158,7 @@ a { color: inherit; }
 .topbar .rails::before, .frame-row::before { left: 0; transform: translate(-50%, 50%); }
 .topbar .rails::after, .frame-row::after { right: 0; transform: translate(50%, 50%); }
 .frame-row[hidden] { display: none; }
-/* 首页只留导航栏下面那一条线：标题区、热门图纸下面都不画横线和交点小方块（2026-12-05 Ruby 定） */
+/* 首页只留导航栏下面那一条线：标题区、热门图纸下面都不画横线和交点小方块（2026-12-05 定） */
 .page-home .frame-row { border-bottom: 0; }
 .page-home .frame-row::before, .page-home .frame-row::after { display: none; }
 .frame-row.view { flex: 1; }
@@ -656,10 +656,10 @@ a { color: inherit; }
 .folder-head b { font-size: var(--text-l); font-weight: 600; }
 .folder-head > .btn, .folder-head > b, .folder-head > small { flex: none; white-space: nowrap; } /* 右边的筛选放不下时它自己横滑，这几个不挤不折行 */
 .folder-head small { font-size: var(--text-m); color: var(--muted); font-variant-numeric: tabular-nums; }
-.chips.folder-subs { flex: none; flex-wrap: nowrap; align-items: center; overflow: visible; gap: 4px; margin: 0 0 0 -4px; padding: 0; } /* 紧跟在张数后面，括号括起来（2026-12-05 Ruby 定）；不横滑。两个类名压过手机版 .chips 的横滑和 margin */
+.chips.folder-subs { flex: none; flex-wrap: nowrap; align-items: center; overflow: visible; gap: 4px; margin: 0 0 0 -4px; padding: 0; } /* 紧跟在张数后面，括号括起来（2026-12-05 定）；不横滑。两个类名压过手机版 .chips 的横滑和 margin */
 .folder-subs .paren, .folder-subs .sep { font-size: var(--text-m); color: var(--faint); }
 @media (max-width: 359px) { .color-tools .chips.folder-subs button small { display: none; } } /* 小屏放不下：组别只写名字 */
-/* 组别（求生者 / 监管者）是文字，不是按钮：没选是灰字，选中是黑字加粗（2026-12-05 Ruby 定）。点击区仍和这一行一样高 */
+/* 组别（求生者 / 监管者）是文字，不是按钮：没选是灰字，选中是黑字加粗（2026-12-05 定）。点击区仍和这一行一样高 */
 .color-tools .chips.folder-subs button, .color-tools .chips.folder-subs button.on { flex: none; min-height: var(--tool-h); padding: 0; align-items: center; gap: 2px; white-space: nowrap; background: none; box-shadow: none; border-radius: 0; font-size: var(--text-m); font-weight: 500; color: var(--muted); }
 .color-tools .chips.folder-subs button.on { color: var(--ink); font-weight: 600; }
 .color-tools .chips.folder-subs button small, .color-tools .chips.folder-subs button.on small { color: var(--faint); opacity: 1; }
@@ -736,7 +736,7 @@ a { color: inherit; }
 .prompt-list pre { white-space: pre-wrap; font: inherit; font-size: var(--text-m); line-height: 1.8; margin: 14px 0 0; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); user-select: all; }
 
 /* ---------- 色卡库 ---------- */
-/* 图纸库、色卡库顶部的工具条（搜索、尺寸、标签、滚动条，进系列后再加一行系列名）：往下滑时固定在顶栏下面，随时能搜、换标签、返回（2026-12-05 Ruby 提）。
+/* 图纸库、色卡库顶部的工具条（搜索、尺寸、标签、滚动条，进系列后再加一行系列名）：往下滑时固定在顶栏下面，随时能搜、换标签、返回（2026-12-05 定）。
    底色铺满整行，盖住滑过去的卡片；下面留出：间距 + 滚动条 + 间距。控件比别处矮一点（--tool-h），固定后少占屏幕 */
 .color-tools { --tool-h: 32px; position: sticky; top: calc(var(--top-inset, 0px) + var(--topbar-h, 59px)); z-index: 5; display: flex; flex-direction: column; gap: var(--search-gap); margin: calc(-1 * var(--search-gap)) calc(-1 * var(--content-gutter)) 0; padding: var(--search-gap) var(--content-gutter) calc(var(--search-gap) * 2 + var(--sbar-size)); background: var(--bg); }
 .color-tools .search, .color-tools .size-pick { height: var(--tool-h); } /* 和下面一排标签一样高 */

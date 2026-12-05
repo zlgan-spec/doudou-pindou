@@ -1,4 +1,4 @@
-// 首页标题下面的图纸展示。正式版用 G（系列封面轨道）；A–F 是 2026-12-05 给 Ruby 挑的旧版，只在本地开发时用 ?home= 看。
+// 首页标题下面的图纸展示。正式版用 G（系列封面轨道）；A–F 是 2026-12-05 做的对比稿，只在本地开发时用 ?home= 看。
 // 图从图纸库的系列里取，点了进对应的系列。
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { groupSeries, loadLibrary, refUrl, type Library, type LibraryPattern } from './library';
@@ -26,7 +26,7 @@ export function HomeShowcase({ variant }: { variant: ShowcaseVariant }) {
 }
 
 /**
- * 首页轨道里一开始摆的几张（2026-12-05 Ruby 挑的）：蒙娜丽莎在中间，左边两张、右边三张。
+ * 首页轨道里一开始摆的几张（2026-12-05 定）：蒙娜丽莎在中间，左边两张、右边三张。
  * 先列中间和右边（往后自动转的方向），左边两张放在整条的最后，转一圈回来正好接上
  */
 const RAIL_RIGHT = ['wp-01-mona-lisa', 'inuyasha-inuyasha', 'conan-haibara', 'hhyq-fei'];
@@ -55,7 +55,7 @@ function railItems(lib: Library): RailItem[] {
 }
 
 /**
- * G：图纸轨道（2026-12-05 Ruby 定的方向，参考 React Bits 的 Album Rail）：一张张图纸，中间一张最大，两边的斜着往后排、越远越小越淡；
+ * G：图纸轨道（2026-12-05 定）：一张张图纸，中间一张最大，两边的斜着往后排、越远越小越淡；
  * 自己每 2.6 秒往下转一张，手指左右滑、点两边那张都能换，点中间那张进它所在的系列。下面写图纸名、系列和张数。
  * 系统开了「减少动态效果」就不自动转，只能手动换
  */
