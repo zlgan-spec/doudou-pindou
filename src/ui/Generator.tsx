@@ -2,7 +2,7 @@
 // 第一次打开是尺寸 + 上传区；传图后是图纸和色号清单，移除背景在工具栏的开关里。换图用顶上的「换图」，换尺寸用右下角的「换尺寸」。
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { MAX_CUSTOM_SIDE, SIZES, boardFor, tierFor, type SizeId, type StyleId } from '../core/config';
-import { startHistory, type History } from '../core/edit';
+import { mirrorGrid, startHistory, type History } from '../core/edit';
 import { beadCount, contentBounds, legendOf, type Grid } from '../core/grid';
 import type { Mask } from '../core/image';
 import type { Reference } from './Editor';
@@ -112,6 +112,8 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   useEffect(warmUp, []);
 
   // 出图、颜色数量拉杆换出来的图都记在这里（拉杆不算手改）：当前图在里面，换尺寸 / 风格时就不用问「会丢掉你改过的内容」
+  const historyNow = useRef(history);
+  historyNow.current = history;
   // 「看成品」开着时换尺寸、重新生成：编辑器会重建，预览要接着开着
   const finishedPreview = useState(false);
   const cleanGrids = useRef(new WeakSet<Grid>());
@@ -305,8 +307,11 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
         setError('这张图里没有可以拼的内容，换一张试试');
         return;
       }
-      cleanGrids.current.add(grid);
-      setHistory(startHistory({ grid, mirrored: false }));
+      // 换尺寸、开关移除背景（again）时，镜像过的接着镜像
+      const mirrored = again && !!historyNow.current?.present.mirrored;
+      const shown = mirrored ? mirrorGrid(grid) : grid;
+      cleanGrids.current.add(shown);
+      setHistory(startHistory({ grid: shown, mirrored }));
       const box = contentBounds(grid);
       const full = (kind === 'photo' && !mask) || (kind === 'pixel' && !!box &&
         Math.max(box.right - box.left + 1, box.bottom - box.top + 1) > SIZES[sizeId].maxSubject);

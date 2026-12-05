@@ -1245,7 +1245,7 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
   const [target, setTarget] = useState<number | null>(null);
   const cur = legend.length;
   const richN = useMemo(() => (colorRange?.rich ? legendOf(colorRange.rich).length : 0), [colorRange?.rich]);
-  const base = Math.max(2, colorRange?.base ?? cur);
+  const base = Math.max(2, colorRange?.base ?? merged?.from ?? cur); // 没有原图时以合并前的色数为上限，拉回去就是撤销
   // 多色版还没算（第一次往右拉才算）：先按两倍算右半，滑块照样停在正中，算好再换成真的上限
   const top = Math.max(base, cur, colorRange ? (colorRange.rich ? richN : Math.min(MAX_COLORS, base * 2 - 2)) : 0);
   // 有原图时滑块总以刚生成的色数为中心；这张图实在加不出更好看的颜色时，右半段就停在原色数（宁可不加也不难看）
@@ -1257,6 +1257,9 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
   const toP = (n: number) => (!twoSided ? ((n - 2) / Math.max(1, top - 2)) * 100 : n <= base ? ((n - 2) / Math.max(1, base - 2)) * 50 : 50 + ((n - base) / (top - base)) * 50);
   const targetN = Math.min(Math.max(2, target ?? cur), top);
   const [fewerBusy, setFewerBusy] = useState(false);
+  // 算到一半换了尺寸、重新生成：这个编辑器已经换掉了，算出来的旧结果不能再写回去（会盖掉新图）
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
   const doMerge = async (n: number) => {
     setFewerBusy(true);
     await afterPaint(); // 大图合并要一会儿：先让转圈出来
@@ -1283,6 +1286,7 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
       const base = Math.max(3, colorRange.base);
       const smooth = 1 + 2.5 * Math.min(1, Math.max(0, (base - n) / (base - 2)));
       const grid = await colorRange.fewer(n, smooth);
+      if (!alive.current) return;
       const next = doc.mirrored ? mirrorGrid(grid) : grid;
       setMerged(null);
       setOutlined(null);
@@ -1297,8 +1301,23 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
     const n = targetN;
     setTarget(null);
     if (n < cur) return void (colorRange?.fewer ? fewer(n) : doMerge(n));
-    if (n === cur || !colorRange) return;
-    void more(n);
+    if (n === cur) return;
+    if (colorRange) return void more(n);
+    if (merged) void back(n);
+  };
+  // 没有原图（图纸库里拿来改的）：往右拉 = 从合并前的原图重新合并到 n 色；拉回原来的色数就是整个撤销
+  const back = async (n: number) => {
+    if (!merged) return;
+    if (n >= merged.from) return undoMerge();
+    setFewerBusy(true);
+    await afterPaint();
+    const cells = doc.grid.cells.slice();
+    for (const [i, [before, after]] of merged.changes) if (cells[i] === after) cells[i] = before;
+    const original = { ...doc.grid, cells };
+    const next = reduceColors(original, n);
+    setMerged({ changes: diffOf(original, next), from: merged.from });
+    apply(next);
+    setFewerBusy(false);
   };
   // 往右：整张换成多色版合并到 n 色（镜像过就跟着翻）；之前记下的描边、降噪、合并位置都对不上了，清掉
   const more = async (n: number) => {
@@ -1307,6 +1326,7 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
     try {
       const rich = colorRange.rich ?? await colorRange.loadRich();
       await afterPaint();
+      if (!alive.current) return;
       const next = reduceColors(doc.mirrored ? mirrorGrid(rich) : rich, n);
       untouched.current.add(next);
       setMerged(null);
@@ -1504,7 +1524,9 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
     setDenoised(m => m && flip(m));
     setMerged(m => m && { ...m, changes: flip(m.changes) });
     setOutlined(m => m && flip(m));
-    apply(mirrorGrid(doc.grid), !doc.mirrored);
+    const next = mirrorGrid(doc.grid);
+    if (untouched.current.has(doc.grid)) untouched.current.add(next); // 镜像不算手改：换尺寸、减少颜色不用问会不会丢
+    apply(next, !doc.mirrored);
   };
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   // 手机上名字框右边让出收藏 / 换图 / 存相册那几个按钮的宽度（按钮字数随渠道变，量出来，不写死）；
@@ -1934,7 +1956,7 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
           ))}
         </ul>
         {/* 颜色数量：平时一行，点开拖滑块；往左减少、往右增加 */}
-        {(cur > 2 || colorRange) && (
+        {(cur > 2 || colorRange || merged) && (
           <div className={`bead-merge ${mergeOpen ? 'open' : ''}`}>
             <button className="bead-merge-head" onClick={() => { setMergeOpen(o => !o); setTarget(null); }} aria-expanded={mergeOpen}>
               <span>颜色数量</span>
