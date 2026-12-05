@@ -12,7 +12,7 @@ export const copy: Copy = {
   exportingLabel: '正在保存…',
   exportTitle: '下载高清图纸 PNG，拖回来能接着改',
   sheetExportLabel: '存相册',
-  viewerHint: '下载的 PNG 拖回「做豆图」就能接着改',
+  viewerHint: '',
   viewerHintSizes: () => '记得先选豆板尺寸哦',
   mineNote: '收藏只保存在当前浏览器，换设备前先导出备份',
   colorPicked: code => `已复制 ${code}`,
