@@ -83,7 +83,9 @@ function AlbumRail() {
   };
   const noClickAfterSwipe = (e: ReactMouseEvent) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } };
   const cur = picks[at];
-  const title = (k: RailItem) => k.p.name.startsWith(`${k.series.name} · `) ? k.p.name.slice(k.series.name.length + 3) : k.p.name; // 「世界名画 · 蒙娜丽莎」下面已写系列名，只留「蒙娜丽莎」
+  // 「世界名画 · 蒙娜丽莎」下面已写系列名，只留「蒙娜丽莎」；剩下的只是编号（「王者荣耀 · 1 号」）就只写系列名，下面只写张数
+  const short = (k: RailItem) => k.p.name.startsWith(`${k.series.name} · `) ? k.p.name.slice(k.series.name.length + 3) : k.p.name;
+  const numbered = (k: RailItem) => /^\d+\s*号?$/.test(short(k));
   return (
     <section className="showcase sc-rail" aria-label="图纸" aria-roledescription="轮播">
       <div className="rail-stage" onPointerDown={down} onPointerUp={up} onPointerCancel={() => { drag.current = null; }} onClickCapture={noClickAfterSwipe}>
@@ -106,8 +108,8 @@ function AlbumRail() {
         })}
       </div>
       <a className="rail-cap" href={`#/patterns/s/${cur.series.id}`} key={cur.p.id}>
-        <b>{title(cur)}</b>
-        <small>{cur.series.name} · {cur.count} 张图纸</small>
+        <b>{numbered(cur) ? cur.series.name : short(cur)}</b>
+        <small>{numbered(cur) ? '' : `${cur.series.name} · `}{cur.count} 张图纸</small>
       </a>
     </section>
   );
