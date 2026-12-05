@@ -109,6 +109,17 @@ export function App() {
   const clearNote = useCallback(() => setNote(NO_NOTE), []);
   useEffect(() => platform.onNote(setNote), []);
   useEffect(clearNote, [route, clearNote]); // 换页就收起，不和别的页的提示叠在一起
+  // 顶栏的实际高度写进 --topbar-h：图纸库系列页的「← 全部系列」那一行吸在顶栏下面要用（手机、电脑、小工具高度都不一样）
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>('.topbar');
+    if (!bar) return;
+    const set = () => document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`);
+    set();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(set) : null;
+    ro?.observe(bar);
+    window.addEventListener('resize', set);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', set); };
+  }, []);
 
   useEffect(() => {
     const onHash = (e: HashChangeEvent) => {

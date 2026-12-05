@@ -615,7 +615,9 @@ a { color: inherit; }
 }
 .folder:active { transform: scale(0.98); }
 .folder-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-.color-tools + .folder-head { margin-top: 0; } /* 系列页：滚动条下面隔一个统一间距接标题 */
+/* 往下滑看图纸时，「← 全部系列 + 系列名」吸在顶栏下面，随时能返回（2026-12-05 Ruby 提）。底色铺满整行，盖住滑过去的卡片 */
+.folder-head { position: sticky; top: calc(var(--top-inset, 0px) + var(--topbar-h, 59px)); z-index: 5; margin: 0 calc(-1 * var(--content-gutter)); padding: var(--search-gap) var(--content-gutter); background: var(--bg); }
+.color-tools + .folder-head { margin-top: calc(-1 * var(--search-gap)); } /* 吸顶行上下自带一份统一间距，抵掉上面多出的一份：滚动条→标题→卡片都是 --search-gap */
 .folder-head .btn.link { min-height: 0; padding: 6px 8px 6px 0; margin: -6px 0; font-size: var(--text-l); color: var(--muted); } /* 点击区上下各留 6px，但不把这一行撑高 */
 .folder-head b { font-size: var(--title-s); }
 .folder-head small { font-size: var(--text-m); color: var(--muted); font-variant-numeric: tabular-nums; }
