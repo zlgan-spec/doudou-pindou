@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Grid } from '../core/grid';
 import { renderSheet, sheetLayout } from '../render/sheet';
+import { renderFinished } from '../core/finished';
 import { ScrollBar } from './ScrollBar';
 
 /**
  * 看图区：弹窗大小固定，图纸默认整张放进左边；按钮、双指、Ctrl+滚轮、双击都能缩放，放大后拖动看。
- * 缩放时以手指 / 鼠标所在位置为中心，连续缩放按最新值接着算（同做豆图）
+ * 缩放时以手指 / 鼠标所在位置为中心，连续缩放按最新值接着算（同做豆图）。
+ * finished = 看成品：在图纸上面盖一层黑底，成品的每颗豆正好落在图纸对应的格子上，一条竖线从左往右扫过去揭开；
+ * 大小和位置跟着图纸走（缩放、拖动照常），不另开一张图（2026-12-05：单独一张图在手机小工具里会缩得很小）
  */
-export function SheetStage({ item }: { item: { grid: Grid; name: string; mirrored: boolean } }) {
+export function SheetStage({ item, finished = false }: { item: { grid: Grid; name: string; mirrored: boolean }; finished?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const L = useMemo(() => sheetLayout(item.grid), [item.grid]);
@@ -88,6 +91,36 @@ export function SheetStage({ item }: { item: { grid: Grid; name: string; mirrore
   const detailStyle = detail && detail.zoom === zoom
     ? { left: detail.x * dk, top: detail.y * dk, width: detail.w * dk, height: detail.h * dk }
     : { display: 'none' };
+
+  // 看成品：每颗豆画多少像素跟着屏幕上的格子大小走（4–24），缩放停下来再按新大小重画
+  const finishedCanvas = useRef<HTMLCanvasElement>(null);
+  const [beadPx, setBeadPx] = useState(0);
+  const [finishedReady, setFinishedReady] = useState(false);
+  useEffect(() => {
+    if (!finished || !fit) { setFinishedReady(false); return; }
+    const want = Math.max(4, Math.min(24, Math.round(L.cell * fit * zoom * dpr)));
+    const t = window.setTimeout(() => setBeadPx(want), beadPx ? 120 : 30); // 第一次先让转圈出来再算
+    return () => window.clearTimeout(t);
+  }, [finished, fit, zoom, dpr, L.cell]);
+  useEffect(() => {
+    const c = finishedCanvas.current;
+    if (!finished || !beadPx || !c) return;
+    const img = renderFinished(item.grid, beadPx, getComputedStyle(c).getPropertyValue('--stage-black').trim() || undefined);
+    c.width = img.width;
+    c.height = img.height;
+    c.getContext('2d')!.putImageData(new ImageData(img.data as Uint8ClampedArray<ArrayBuffer>, img.width, img.height), 0, 0);
+    setFinishedReady(true);
+  }, [finished, beadPx, item.grid]);
+  const padW = Math.max(cw + PAD * 2, room?.[0] ?? 0), padH = Math.max(ch + PAD * 2, room?.[1] ?? 0);
+  // 成品图四周多留了 0.8 颗给投影，按画的像素换算回屏幕上的大小
+  const beadEdge = beadPx ? Math.ceil(beadPx * 0.8) : 0;
+  const k = beadPx ? (L.cell * dk) / beadPx : 0;
+  const finishedStyle = beadPx ? {
+    left: (padW - cw) / 2 + L.gridX * dk - beadEdge * k,
+    top: (padH - ch) / 2 + L.gridY * dk - beadEdge * k,
+    width: (item.grid.width * beadPx + beadEdge * 2) * k,
+    height: (item.grid.height * beadPx + beadEdge * 2) * k,
+  } : { display: 'none' };
 
   const pending = useRef<[number, number] | null>(null);
   const zoomTo = useCallback((next: number, anchor?: [number, number]) => {
@@ -193,13 +226,20 @@ export function SheetStage({ item }: { item: { grid: Grid; name: string; mirrore
           zoomTo(zoom > 1 ? 1 : 3, [e.clientX - r.left, e.clientY - r.top]);
         }}
       >
-        <div className="viewer-pad" style={{ width: Math.max(cw + PAD * 2, room?.[0] ?? 0), height: Math.max(ch + PAD * 2, room?.[1] ?? 0) }}>
+        <div className="viewer-pad" style={{ width: padW, height: padH }}>
           <div className="viewer-canvas" style={{ width: cw, height: ch }}>
             <canvas ref={canvas} style={{ width: cw, height: ch }} />
             <canvas ref={detailCanvas} className="sheet-detail" style={detailStyle} aria-hidden />
           </div>
+          {finished && (
+            <div className={`viewer-finished ${finishedReady ? 'on' : ''}`}>
+              <canvas ref={finishedCanvas} style={finishedStyle} aria-label="成品预览" />
+              <i aria-hidden />
+            </div>
+          )}
         </div>
       </div>
+      {finished && !finishedReady && <div className="sheet-loading" role="status" aria-label="正在画成品"><span><i /></span></div>}
       {fit > 0 && (
         <div className="float-zoom viewer-zoom">
           <button onClick={() => zoomTo(zoom / 1.5)} disabled={zoom <= 1} aria-label="缩小">−</button>

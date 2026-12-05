@@ -115,7 +115,7 @@ function Library({ onOpen }: { onOpen: Props['onOpen'] }) {
     );
   }
 
-  // 「开始二创」：这张图存进「我的收藏」再打开去改，之后的修改自动存回这份收藏（不想要了在收藏里取消）。
+  // 「改图纸」：这张图存进「我的收藏」再打开去改，之后的修改自动存回这份收藏（不想要了在收藏里取消）。
   // 之前已经二创过、收藏里有这张的：直接打开那份，接着上次的改
   const startRemix = (p: LibraryPattern, close: () => void) => {
     const mine = starred.find(e => e.libId === p.id);
@@ -140,7 +140,7 @@ function Library({ onOpen }: { onOpen: Props['onOpen'] }) {
           if (!p) return null;
           return (
             <>
-              <button className="btn pill" onClick={() => startRemix(p, close)}>开始二创</button>
+              <button className="btn pill" onClick={() => startRemix(p, close)}>改图纸</button>
               {look}
               <SheetExportButton onExport={() => downloadSheet(sheetOf(p))} sheet={sheetOf(p)} />
             </>

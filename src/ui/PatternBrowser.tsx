@@ -6,7 +6,6 @@ import { ScrollBar, TOOL_GAP } from './ScrollBar';
 import { SIZES, boardLabel, type SizeId, type StyleId } from '../core/config';
 import { beadCount, legendOf, type Grid } from '../core/grid';
 import { renderSheet } from '../render/sheet';
-import { FinishedView } from './FinishedView';
 import { SheetStage } from './SheetStage';
 import { DETAIL_TAGS, buildFilters, nameInSeries, patternSizeLabels, primaryCategory, sizeOf } from './library';
 import { platform } from '@platform';
@@ -30,7 +29,7 @@ export interface BrowserItem {
 
 interface Props {
   items: BrowserItem[];
-  /** 大图下面那排按钮；close 用于点了「开始二创」之类要离开的操作；look 是「看成品 / 看图纸」切换按钮，由各页放在中间 */
+  /** 大图下面那排按钮；close 用于点了「改图纸」之类要离开的操作；look 是「看成品 / 看图纸」切换按钮，由各页放在中间 */
   actions: (item: BrowserItem, close: () => void, look: ReactNode) => ReactNode;
   /** 我的收藏：右上角「选择」，勾几张一起取消收藏 */
   onRemove?: (ids: string[]) => void;
@@ -389,7 +388,7 @@ function Viewer({ item: card, prefer, actions, onClose, onStep }: { item: Browse
     >
       <div className="viewer-left">
         {/* 换图时看图区整个重来：缩放回到整张 */}
-        {look === 'sheet' ? <SheetStage key={item.id} item={item} /> : <FinishedView key={item.id} grid={item.grid} />}
+        <SheetStage key={item.id} item={item} finished={look === 'finished'} />
         {onStep && (
           <>
             <button className="viewer-step prev" onClick={() => onStep(-1)} aria-label="上一张" title="上一张（← / ↑）">

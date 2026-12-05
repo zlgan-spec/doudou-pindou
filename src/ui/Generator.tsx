@@ -490,7 +490,7 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   };
   // 做出来的图纸自动存进「我的收藏」，之后的修改自动保存，不会因为换图、关页面丢掉（不想要了在收藏里取消）。
   // 每张新图（上传的图片、拖回的图纸 PNG、恢复的草稿）只自动存一次：换尺寸、调颜色更新的还是同一份；
-  // 用户自己点☆取消了，同一张图再换尺寸也不再自动收回来。图纸库原样打开的不存（点「开始二创」才存）
+  // 用户自己点☆取消了，同一张图再换尺寸也不再自动收回来。图纸库原样打开的不存（点「改图纸」才存）
   const autoSaved = useRef<unknown>(null);
   useEffect(() => {
     if (!history || patternId || libOriginal.current) return;
