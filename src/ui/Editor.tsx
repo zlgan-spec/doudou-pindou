@@ -77,6 +77,8 @@ const ICON = {
   gridAll: <svg viewBox="0 0 24 24" aria-hidden><rect x="4" y="4" width="16" height="16" rx="1.5" /><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" /></svg>,
   gridMajor: <svg viewBox="0 0 24 24" aria-hidden><rect x="4" y="4" width="16" height="16" rx="1.5" /><path d="M12 4v16M4 12h16" /></svg>,
   gridNone: <svg viewBox="0 0 24 24" aria-hidden><rect x="4" y="4" width="16" height="16" rx="1.5" /></svg>,
+  // 成品预览：四颗拼好的豆子（带孔的小圆环）
+  finished: <svg viewBox="0 0 24 24" aria-hidden><circle cx="7.5" cy="7.5" r="3.6" /><circle cx="16.5" cy="7.5" r="3.6" /><circle cx="7.5" cy="16.5" r="3.6" /><circle cx="16.5" cy="16.5" r="3.6" /><circle cx="7.5" cy="7.5" r="1" /><circle cx="16.5" cy="7.5" r="1" /><circle cx="7.5" cy="16.5" r="1" /><circle cx="16.5" cy="16.5" r="1" /></svg>,
   gridPreview: <svg viewBox="0 0 24 24" aria-hidden><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>,
   full: <svg viewBox="0 0 24 24" aria-hidden><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" /></svg>,
   exitFull: <svg viewBox="0 0 24 24" aria-hidden><path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4" /></svg>,
@@ -1810,7 +1812,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
       <div className="float-bar right" data-guide="view">
         {/* 回看新手引导：和网格按钮同一组、同一个样子 */}
         <button className="float-btn guide-btn" onClick={() => setGuideRun(n => n + 1)} title="使用引导" aria-label="使用引导">{ICON.help}</button>
-        <button className="float-btn finished-btn" onClick={() => setShowFinished(v => !v)} aria-pressed={showFinished} title="看拼好、熨平后的样子">成品</button>
+        <button className="float-btn finished-btn" onClick={() => setShowFinished(v => !v)} aria-pressed={showFinished} title="成品预览：拼好、熨平后的样子" aria-label="成品预览">{ICON.finished}</button>
         <button className="float-btn" onClick={() => setGridView(g => GRID_NEXT[g])} title={`${GRID_LABEL[gridView]}（点一下切换）`} aria-label={GRID_LABEL[gridView]}>
           {ICON[({ all: 'gridAll', major: 'gridMajor', none: 'gridNone', preview: 'gridPreview' } as const)[gridView]]}
         </button>

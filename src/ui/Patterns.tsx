@@ -7,7 +7,7 @@ import { categoryRank, groupSeries, loadLibrary, sizeOf, sizeVariants, type Libr
 import { Mine } from './Mine';
 import { NoteToast } from './NoteToast';
 import { downloadSheet, PatternBrowser, SheetExportButton, type BrowserItem, type SeriesGroup } from './PatternBrowser';
-import { createPattern, deletePattern, listPatterns, makeThumb, subscribe, type PatternEntry } from './store';
+import { createPattern, listPatterns, makeThumb, subscribe, type PatternEntry } from './store';
 
 export type LibraryTab = 'library' | 'mine';
 
@@ -115,14 +115,17 @@ function Library({ onOpen }: { onOpen: Props['onOpen'] }) {
     );
   }
 
-  const toggleStar = (p: LibraryPattern) => {
+  // 「开始二创」：这张图存进「我的收藏」再打开去改，之后的修改自动存回这份收藏（不想要了在收藏里取消）。
+  // 之前已经二创过、收藏里有这张的：直接打开那份，接着上次的改
+  const startRemix = (p: LibraryPattern, close: () => void) => {
     const mine = starred.find(e => e.libId === p.id);
-    if (mine) {
-      if (window.confirm(`取消收藏「${mine.name}」？取消后找不回来。`)) deletePattern(mine.id);
-      return;
-    }
+    if (mine) { close(); onOpen(mine, 'store'); return; }
     const e = toEntry(sized(p));
-    setNote(createPattern({ name: e.name, size: e.size, style: e.style, fullBoard: e.fullBoard, mirrored: e.mirrored, grid: e.grid, cardLayer: e.cardLayer, tags: e.tags, libId: e.libId, ...(e.ref ? { ref: e.ref } : {}) }) ? '' : platform.copy.storageFull('收藏不进去'));
+    const id = createPattern({ name: e.name, size: e.size, style: e.style, fullBoard: e.fullBoard, mirrored: e.mirrored, grid: e.grid, cardLayer: e.cardLayer, tags: e.tags, libId: e.libId, ...(e.ref ? { ref: e.ref } : {}) });
+    const saved = id ? listPatterns().find(x => x.id === id) : undefined;
+    if (!saved) { setNote(platform.copy.storageFull('收藏不进去')); return; }
+    close();
+    onOpen(saved, 'store');
   };
 
   return (
@@ -132,14 +135,13 @@ function Library({ onOpen }: { onOpen: Props['onOpen'] }) {
         items={items}
         series={series}
         blocks={blocks}
-        actions={(item, close) => {
+        actions={(item, close, look) => {
           const p = patterns.find(x => x.id === item.id);
           if (!p) return null;
-          const isStarred = starred.some(e => e.libId === p.id);
           return (
             <>
-              <button className="btn pill" aria-pressed={isStarred} onClick={() => toggleStar(p)}>{isStarred ? '已收藏' : '收藏'}</button>
-              <button className="btn pill" onClick={() => { close(); onOpen(toEntry(sized(p)), 'library'); }}>拿去改</button>
+              <button className="btn pill" onClick={() => startRemix(p, close)}>开始二创</button>
+              {look}
               <SheetExportButton onExport={() => downloadSheet(sheetOf(p))} sheet={sheetOf(p)} />
             </>
           );

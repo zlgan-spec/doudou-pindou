@@ -572,8 +572,7 @@ a { color: inherit; }
 .float-btn { width: var(--control-m); height: var(--control-m); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-1); transition: background 0.15s, transform 0.15s; }
 .float-btn:hover:not(:disabled) { background: var(--fill); }
 .float-btn:active:not(:disabled) { transform: scale(0.96); }
-.float-btn.finished-btn { width: auto; padding: 0 14px; font-size: var(--text-s); font-weight: 600; } /* 带字：一眼看得出能看成品 */
-.float-btn.finished-btn[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.float-btn.finished-btn[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); } /* 看成品时按钮变黑，一眼知道现在是成品 */
 .float-btn:disabled { color: var(--faint); box-shadow: none; }
 .float-btn[aria-pressed='true'], .float-btn[aria-pressed='true']:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--on-ink); } /* 按下后悬停也保持深底，白图标才看得见 */
 .float-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -692,6 +691,16 @@ a { color: inherit; }
 .pattern-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 /* 打开文件夹时的名字：图左下角伸出来一张小便签（贴着卡片左边、压在图的底边上），卡片不加高 */
 .pattern-thumb { position: relative; }
+/* 我的收藏「选择」：卡片右上角一个圆圈，选中变黑带勾、卡片描一圈黑边 */
+.color-grid li.pick > button { position: relative; }
+.color-grid li.pick > button::after { content: ''; position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); background: rgba(0, 0, 0, 0.18); box-shadow: var(--shadow-1); }
+.color-grid li.pick.on > button::after { background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") no-repeat center / 14px; }
+.color-grid li.pick.on > button { outline: 2px solid var(--ink); outline-offset: -2px; } /* 描在卡片里面，不被上面吸顶的工具条盖住 */
+.select-toggle, .select-toggle.btn { flex: none; height: var(--tool-h); min-height: var(--tool-h); padding: 0 14px; font-size: var(--text-m); } /* 和搜索框一样高 */
+.select-toggle.on { background: var(--ink); color: var(--on-ink); }
+.select-bar { position: fixed; left: 50%; bottom: 24px; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 18px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-2); transform: translateX(-50%); white-space: nowrap; animation: enter-up 0.2s var(--ease-out) both; }
+.select-bar span { margin-right: 4px; font-size: var(--text-m); color: var(--muted); font-variant-numeric: tabular-nums; }
+.toast.has-action ~ .select-bar, .select-bar ~ .toast { bottom: 88px; }
 .pattern-tag { position: absolute; left: -6px; bottom: 0; max-width: 80%; padding: 4px 10px 4px 12px; border-radius: 0 var(--radius-s) 0 0; background: var(--surface); box-shadow: var(--shadow-0); font-size: var(--text-m); font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .color-meta b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .color-meta small { flex: none; }
@@ -721,8 +730,6 @@ a { color: inherit; }
 .viewer-left { position: relative; min-height: 0; display: grid; }
 .viewer-step { position: absolute; top: 50%; z-index: 2; width: 40px; height: 40px; margin-top: -20px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); transition: background 0.15s; }
 .viewer-step:hover { background: var(--fill); }
-/* 大图左上角：看图纸 / 看成品 */
-.viewer-look { position: absolute; top: 12px; left: 12px; z-index: 2; box-shadow: var(--shadow-1); }
 /* 成品预览：整张放进看图区，竖线从左往右扫过去揭开 */
 .finished-view { position: relative; min-height: 0; display: grid; place-items: center; padding: 20px; overflow: hidden; background: var(--fill); }
 .finished-fit { position: relative; display: grid; max-width: 100%; max-height: 100%; opacity: 0; }
@@ -746,9 +753,9 @@ a { color: inherit; }
 .viewer-facts dd { margin: 0; text-align: right; }
 .viewer-facts .seg { margin: -6px 0; } /* 尺寸滑块比文字高，不把这一行撑得比别的行高 */
 .viewer-facts a { color: var(--ink); text-underline-offset: 3px; }
-.viewer-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; } /* 三个按钮一行：收藏、拿去改、存相册（黑色、占剩下的宽度） */
-.viewer-actions .btn { flex: none; }
-.viewer-actions .btn.primary { flex: 1 1 auto; padding: 12px; }
+.viewer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } /* 三个按钮一行、一样宽一样高：开始二创（接着改）、看成品、存相册（黑色） */
+.viewer-actions .btn { flex: 1 1 0; min-width: 0; padding: 12px 8px; white-space: nowrap; }
+.viewer-actions .btn.viewer-unstar { flex: 1 0 100%; order: 9; padding: 4px 0; justify-content: flex-start; font-size: var(--text-s); color: var(--muted); } /* 我的收藏：取消收藏放在三个按钮下面一行，小字 */
 
 .res-section { display: flex; flex-direction: column; gap: 14px; max-width: 840px; }
 .res-section h2 { margin: 0; font-size: var(--title-m); font-weight: 500; letter-spacing: -0.02em; }

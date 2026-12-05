@@ -488,6 +488,19 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
     if (!id) setError(platform.copy.storageFull('收藏不进去'));
     setPatternId(id);
   };
+  // 做出来的图纸自动存进「我的收藏」，之后的修改自动保存，不会因为换图、关页面丢掉（不想要了在收藏里取消）。
+  // 每张新图（上传的图片、拖回的图纸 PNG、恢复的草稿）只自动存一次：换尺寸、调颜色更新的还是同一份；
+  // 用户自己点☆取消了，同一张图再换尺寸也不再自动收回来。图纸库原样打开的不存（点「开始二创」才存）
+  const autoSaved = useRef<unknown>(null);
+  useEffect(() => {
+    if (!history || patternId || libOriginal.current) return;
+    const key = source ?? genId;
+    if (autoSaved.current === key) return;
+    autoSaved.current = key;
+    addToStore(docName.trim());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [genId]);
+
   // 手动起了名就是想留着：没收藏的顺手收进「我的收藏」，之后改名、改图都跟着存
   // 图纸库原样打开、收藏里已有一份时先不收（那份还在），等改了图变成新的一份再收
   const renamedOnLib = useRef(false);

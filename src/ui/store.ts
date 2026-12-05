@@ -82,8 +82,9 @@ function toEntry(e: unknown): PatternEntry | null {
 }
 const isEntry = (e: PatternEntry | null): e is PatternEntry => e !== null;
 
+/** 最近改过的在前（刚做的、刚改的都在最上面） */
 export function listPatterns(): PatternEntry[] {
-  return read().sort((a, b) => b.createdAt - a.createdAt);
+  return read().sort((a, b) => b.updatedAt - a.updatedAt || b.createdAt - a.createdAt);
 }
 
 export function subscribe(fn: () => void): () => void {
@@ -134,6 +135,21 @@ export function updatePattern(id: string, patch: Partial<Draft>): boolean {
 
 export function deletePattern(id: string): void {
   write(read().filter(e => e.id !== id));
+}
+
+/** 一次取消几张收藏；返回删掉的那几张，「撤销」时交给 restorePatterns 原样放回 */
+export function deletePatterns(ids: string[]): PatternEntry[] {
+  const all = read();
+  const gone = all.filter(e => ids.includes(e.id));
+  if (gone.length) write(all.filter(e => !ids.includes(e.id)));
+  return gone;
+}
+
+/** 撤销取消收藏：原样放回（id、时间都不变）；已经在的不重复放 */
+export function restorePatterns(entries: PatternEntry[]): boolean {
+  const all = read();
+  const have = new Set(all.map(e => e.id));
+  return write([...all, ...entries.filter(e => !have.has(e.id))]);
 }
 
 export function getPattern(id: string): PatternEntry | undefined {

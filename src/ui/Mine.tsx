@@ -1,4 +1,5 @@
-// 我的收藏（顶部导航里单独一个按钮）：用户点了「收藏」的图纸。和图纸库一样搜索、按标签筛、点图放大；大图旁边下载 / 存相册、接着改、取消收藏。
+// 我的收藏（顶部导航里单独一个按钮）：用户所有的图纸——做豆图里生成的、图纸库里「开始二创」的都自动存在这里，最近改过的在前。
+// 和图纸库一样搜索、按标签筛、点图放大；大图下面接着改 / 看成品 / 存相册，取消收藏；右上角「选择」可以一次取消几张，取消后能撤销。
 // 能下载文件的渠道（网站版）还有导出 / 导入备份；小工具版没有（不能下载文件，选图器也只能选图片）。
 import { platform } from '@platform';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
@@ -6,7 +7,7 @@ import { createPortal } from 'react-dom';
 import { NoteToast } from './NoteToast';
 import { downloadSheet, PatternBrowser, SheetExportButton, type BrowserItem } from './PatternBrowser';
 import { dateStamp } from './pngData';
-import { deletePattern, exportPatterns, importPatterns, listPatterns, subscribe, type PatternEntry } from './store';
+import { deletePatterns, exportPatterns, importPatterns, listPatterns, restorePatterns, subscribe, type PatternEntry } from './store';
 
 interface Props {
   onOpen: (entry: PatternEntry) => void;
@@ -15,7 +16,8 @@ interface Props {
 export function Mine({ onOpen }: Props) {
   const [entries, setEntries] = useState<PatternEntry[]>(() => listPatterns());
   const [note, setNote] = useState('');
-  const clearNote = useCallback(() => setNote(''), []);
+  const [undoOf, setUndoOf] = useState<PatternEntry[] | null>(null);
+  const clearNote = useCallback(() => { setNote(''); setUndoOf(null); }, []);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => subscribe(() => setEntries(listPatterns())), []);
@@ -43,10 +45,16 @@ export function Mine({ onOpen }: Props) {
   const items = useMemo((): BrowserItem[] => entries.map(e => ({ id: e.id, name: e.name, tags: e.tags ?? [], grid: e.grid, mirrored: e.mirrored, thumb: e.thumb })), [entries]);
   const byId = (id: string) => entries.find(e => e.id === id);
 
+  // 取消收藏不弹框：底部提示几秒，点「撤销」原样放回
+  const remove = (ids: string[]) => {
+    const gone = deletePatterns(ids);
+    if (!gone.length) return;
+    setUndoOf(gone);
+    setNote(gone.length === 1 ? `已取消收藏「${gone[0].name}」` : `已取消收藏 ${gone.length} 张`);
+  };
   const unstar = (entry: PatternEntry, close: () => void) => {
-    if (!window.confirm(`取消收藏「${entry.name}」？取消后找不回来。`)) return;
     close();
-    deletePattern(entry.id);
+    remove([entry.id]);
   };
 
   // 导出 / 导入备份放进顶栏右侧（和做豆图页放收藏 / 导入 / 下载同一个位置）
@@ -63,23 +71,25 @@ export function Mine({ onOpen }: Props) {
         </>,
         slot,
       )}
-      <NoteToast note={note} onDone={clearNote} />
+      <NoteToast note={note} onDone={clearNote} actions={undoOf ? [{ label: '撤销', run: () => { if (!restorePatterns(undoOf)) setNote(platform.copy.storageFull('放不回去')); } }] : undefined} />
 
       {!entries.length ? (
         <div className="empty tall">
-          <p>还没有收藏。在 <a href="#/make">做豆图</a> 里点「收藏」，图纸会出现在这里。</p>
+          <p>还没有图纸。在 <a href="#/make">做豆图</a> 里生成的图纸、在 <a href="#/patterns">图纸库</a> 点「开始二创」的图纸，都会自动存在这里。</p>
         </div>
       ) : (
         <PatternBrowser
           items={items}
-          actions={(item, close) => {
+          onRemove={remove}
+          actions={(item, close, look) => {
             const e = byId(item.id);
             if (!e) return null;
             return (
               <>
-                <button className="btn link" onClick={() => unstar(e, close)}>取消收藏</button>
                 <button className="btn pill" onClick={() => { close(); onOpen(e); }}>接着改</button>
+                {look}
                 <SheetExportButton onExport={() => downloadSheet(e)} sheet={e} />
+                <button className="btn link viewer-unstar" onClick={() => unstar(e, close)}>取消收藏</button>
               </>
             );
           }}

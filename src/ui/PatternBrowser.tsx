@@ -30,8 +30,10 @@ export interface BrowserItem {
 
 interface Props {
   items: BrowserItem[];
-  /** 大图旁边的按钮；close 用于点了「拿去改」之类要离开的操作 */
-  actions: (item: BrowserItem, close: () => void) => ReactNode;
+  /** 大图下面那排按钮；close 用于点了「开始二创」之类要离开的操作；look 是「看成品 / 看图纸」切换按钮，由各页放在中间 */
+  actions: (item: BrowserItem, close: () => void, look: ReactNode) => ReactNode;
+  /** 我的收藏：右上角「选择」，勾几张一起取消收藏 */
+  onRemove?: (ids: string[]) => void;
   /** 图纸库才有：「全部」里按系列摆，点进去看整套（我的收藏不分组） */
   series?: SeriesGroup[];
   /** 图纸库「全部」的摆法：按大类分段，每段系列在前、单张在后，一块一行（排好的顺序，见 Patterns.tsx） */
@@ -109,10 +111,10 @@ export interface SeriesGroup {
 const seriesOfHash = () => /^#\/patterns\/s\/([a-z0-9-]+)/.exec(window.location.hash)?.[1] ?? null;
 
 /** 卡片：图纸库只放一张图（名字在悬停提示和大图里），打开文件夹时左下角贴一张写名字的小便签（label），不占高度；我的收藏下面写名字 + 豆板 */
-function Card({ item, i, bare, label, onOpen }: { item: BrowserItem; i: number; bare: boolean; label?: string; onOpen: (id: string) => void }) {
+function Card({ item, i, bare, label, onOpen, picked }: { item: BrowserItem; i: number; bare: boolean; label?: string; onOpen: (id: string) => void; picked?: boolean }) {
   return (
-    <li style={{ '--i': Math.min(i, 40) } as CSSProperties}>
-      <button onClick={() => onOpen(item.id)} aria-label={`查看 ${item.name}`} title={item.name}>
+    <li style={{ '--i': Math.min(i, 40) } as CSSProperties} className={picked === undefined ? undefined : picked ? 'pick on' : 'pick'}>
+      <button onClick={() => onOpen(item.id)} aria-label={picked === undefined ? `查看 ${item.name}` : `${picked ? '取消选中' : '选中'} ${item.name}`} aria-pressed={picked} title={item.name}>
         <span className="color-chip pattern-thumb"><img src={item.thumb} alt="" />{bare && label && <b className="pattern-tag">{label}</b>}</span>
         {!bare && (
           <span className="color-meta">
@@ -125,7 +127,12 @@ function Card({ item, i, bare, label, onOpen }: { item: BrowserItem; i: number; 
   );
 }
 
-export function PatternBrowser({ items, actions, series = [], blocks: allBlocks }: Props) {
+export function PatternBrowser({ items, actions, series = [], blocks: allBlocks, onRemove }: Props) {
+  // 选择模式（我的收藏）：点卡片是勾选，底部一条「取消收藏」
+  const [selecting, setSelecting] = useState(false);
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set());
+  const toggleChosen = (id: string) => setChosen(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const stopSelecting = () => { setSelecting(false); setChosen(new Set()); };
   const catsRef = useRef<HTMLDivElement>(null);
   const subsRef = useRef<HTMLDivElement>(null);
   const folderSubsRef = useRef<HTMLDivElement>(null);
@@ -221,6 +228,7 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
               {filters.sizes.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
             </select>
           )}
+          {onRemove && items.length > 0 && <button className={`btn pill select-toggle ${selecting ? 'on' : ''}`} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? '完成' : '选择'}</button>}
         </div>
         {/* 第三行随状态换：没进系列时是大类标签；进了系列换成「← 全部系列 + 系列名 + 组别」（2026-12-05 定：固定区始终只有搜索一行 + 这一行） */}
         {filters.cats.length > 1 && !inFolder && (
@@ -296,12 +304,19 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
         <div className="pattern-blocks">
           {blocks.map((b, bi) => (
             <ul key={bi} className={`color-grid ${library ? 'pattern-grid' : ''}`}>
-              {b.map(item => <Card key={item.id} item={item} i={n++} bare={library} label={openFolder && !q ? nameInSeries(item.name, openFolder.name) : q ? nameInSeries(item.name, seriesOf.get(item.id) ?? '') : undefined} onOpen={setActiveId} />)}
+              {b.map(item => <Card key={item.id} item={item} i={n++} bare={library} label={openFolder && !q ? nameInSeries(item.name, openFolder.name) : q ? nameInSeries(item.name, seriesOf.get(item.id) ?? '') : undefined} onOpen={selecting ? toggleChosen : setActiveId} picked={selecting ? chosen.has(item.id) : undefined} />)}
             </ul>
           ))}
         </div>
       )}
 
+      {selecting && (
+        <div className="select-bar" role="toolbar" aria-label="选中的图纸">
+          <span>已选 {chosen.size} 张</span>
+          <button className="btn pill" onClick={() => setChosen(chosen.size === order.length ? new Set() : new Set(order.map(i => i.id)))}>{chosen.size === order.length ? '全不选' : '全选'}</button>
+          <button className="btn primary pill" disabled={!chosen.size} onClick={() => { onRemove!([...chosen]); stopSelecting(); }}>取消收藏</button>
+        </div>
+      )}
       {active && <Viewer item={active} prefer={size} actions={actions} onClose={() => setActiveId(null)} onStep={order.length > 1 ? step : undefined} />}
     </>
   );
@@ -375,10 +390,6 @@ function Viewer({ item: card, prefer, actions, onClose, onStep }: { item: Browse
       <div className="viewer-left">
         {/* 换图时看图区整个重来：缩放回到整张 */}
         {look === 'sheet' ? <SheetStage key={item.id} item={item} /> : <FinishedView key={item.id} grid={item.grid} />}
-        <div className="seg mini viewer-look" role="tablist" aria-label="看图纸还是看成品">
-          <button role="tab" aria-selected={look === 'sheet'} className={look === 'sheet' ? 'on' : ''} onClick={() => setLook('sheet')}>图纸</button>
-          <button role="tab" aria-selected={look === 'finished'} className={look === 'finished' ? 'on' : ''} onClick={() => setLook('finished')}>成品</button>
-        </div>
         {onStep && (
           <>
             <button className="viewer-step prev" onClick={() => onStep(-1)} aria-label="上一张" title="上一张（← / ↑）">
@@ -418,7 +429,9 @@ function Viewer({ item: card, prefer, actions, onClose, onStep }: { item: Browse
           <div><dt>豆子</dt><dd>{beadCount(item.grid).toLocaleString()} 颗</dd></div>
           {item.credit && <div><dt>出处</dt><dd>{item.credit}</dd></div>}
         </dl>
-        <div className="viewer-actions">{actions(item, () => dialog.current?.close())}</div>
+        <div className="viewer-actions">{actions(item, () => dialog.current?.close(), (
+          <button className="btn pill" aria-pressed={look === 'finished'} onClick={() => setLook(l => (l === 'sheet' ? 'finished' : 'sheet'))}>{look === 'sheet' ? '看成品' : '看图纸'}</button>
+        ))}</div>
         {(() => {
           const hint = card.sizes && card.sizes.length > 1 ? platform.copy.viewerHintSizes(card.sizes.length) : platform.copy.viewerHint;
           return hint ? <p className="fine">{hint}</p> : null;
