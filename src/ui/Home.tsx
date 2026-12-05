@@ -23,7 +23,8 @@ export function Home({ onFile }: Props) {
   const depth = useRef(0); // 拖过子元素时 enter/leave 会成对多触发几次，数到 0 才算真的离开
 
   return (
-    <>
+    // 标题 + 封面轨道是一整块，在导航栏底线和页脚之间上下居中（上下留白一样多）
+    <div className="home-stage">
     <section
       className={`frame-row hero-field ${dragging ? 'over' : ''} with-showcase`}
       onDragEnter={e => { if (!hasFiles(e)) return; depth.current++; setDragging(true); }}
@@ -54,6 +55,6 @@ export function Home({ onFile }: Props) {
       </div>
     </section>
     <div className="frame-row"><HomeShowcase variant={SHOWCASE} /></div>
-    </>
+    </div>
   );
 }

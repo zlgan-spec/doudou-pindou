@@ -267,8 +267,9 @@ a { color: inherit; }
 .hero-copy { display: flex; flex-direction: column; justify-content: center; gap: 36px; padding: 64px var(--content-gutter); }
 .hero-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 /* 首页热门图纸（HomeShowcase 四个版本，选定后删掉没选的） */
-.hero-field.with-showcase { min-height: 0; }
-.hero-field.with-showcase .hero-center { padding-bottom: 32px; }
+.home-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 40px 0 8px; } /* 标题和轨道一起在导航和页脚之间居中：页脚自带上边距，下面少留一截，量出来上下留白相同（手机见下） */
+.hero-field.with-showcase { min-height: 0; overflow: visible; }
+.hero-field.with-showcase .hero-center { padding-top: 0; padding-bottom: 32px; }
 .showcase { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0 var(--content-gutter) 56px; }
 .showcase img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; image-rendering: pixelated; }
 .sc-a-img, .sc-b-item, .sc-c-tile, .sc-d-img { overflow: hidden; } /* 方框定高，竖长的图（Zisiga）也缩在框里 */
@@ -297,7 +298,7 @@ a { color: inherit; }
 .sc-d-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--line); }
 .sc-d-dots button.on { width: 20px; background: var(--ink); }
 /* G：系列封面轨道。每张卡片按离中间几张（--d，负数在左）摆：往两边推、缩小、往后转，越远越淡 */
-.sc-rail { gap: 14px; padding-bottom: 40px; overflow: hidden; }
+.sc-rail { gap: 14px; padding-bottom: 0; overflow: hidden; }
 .rail-stage { position: relative; width: 100%; height: calc(var(--rail-card) + 24px); perspective: 900px; touch-action: pan-y; user-select: none; -webkit-user-select: none; --rail-card: 240px; }
 .rail-card { position: absolute; left: 50%; top: 12px; width: var(--rail-card); height: var(--rail-card); margin-left: calc(var(--rail-card) / -2); padding: 18px; border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-2), var(--shadow-0); display: grid; place-items: center; cursor: pointer;
   transform: translateX(calc(var(--d) * 46%)) translateZ(calc(var(--far) * -120px)) rotateY(calc(var(--d) * -14deg)) scale(calc(1 - var(--far) * 0.08));
@@ -307,7 +308,7 @@ a { color: inherit; }
 .rail-cap { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--ink); text-decoration: none; animation: enter-up 0.4s var(--ease-out) both; }
 .rail-cap b { font-size: var(--text-l); font-weight: 600; }
 .rail-cap small { font-size: var(--text-s); color: var(--muted); }
-@media (max-width: 720px) { .rail-stage { --rail-card: 190px; } .rail-card { padding: 14px; } }
+@media (max-width: 720px) { .rail-stage { --rail-card: 190px; } .rail-card { padding: 14px; } .home-stage { padding: 40px 0 20px; } }
 /* E / F：原图 → 拼豆图纸演示 */
 .sc-demo { position: relative; width: min(320px, 78vw); aspect-ratio: 1; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
 .sc-demo img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; }
