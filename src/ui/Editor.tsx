@@ -1571,6 +1571,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
       {onRename && (
         <input
           className="title-input mobile-title"
+          data-guide="file"
           value={name}
           placeholder="未命名豆图（点这里起名）"
           maxLength={30}
@@ -1831,14 +1832,15 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
         <button className="float-btn" onClick={() => onHistory(undo(history))} disabled={!history.past.length} title="撤销（⌘Z）" aria-label="撤销">{ICON.undo}</button>
         <button className="float-btn" onClick={() => onHistory(redo(history))} disabled={!history.future.length} title="重做（⇧⌘Z）" aria-label="重做">{ICON.redo}</button>
       </div>
-      <div className="float-bar right" data-guide="view">
-        {/* 回看新手引导：和网格按钮同一组、同一个样子 */}
-        <button className="float-btn guide-btn" onClick={() => setGuideRun(n => n + 1)} title="使用引导" aria-label="使用引导">{ICON.help}</button>
+      {/* 成品预览（眼睛）放最左：引导第 4 步只亮它，第 5 步亮右边看图的几个按钮，两步不重叠 */}
+      <div className="float-bar right">
         <button className="float-btn finished-btn" data-guide="finished" onClick={() => setShowFinished(v => !v)} aria-pressed={showFinished} title="成品预览：拼好、熨平后的样子" aria-label="成品预览">{ICON.finished}</button>
-        <button className="float-btn" onClick={() => setGridView(g => GRID_NEXT[g])} title={`${GRID_LABEL[gridView]}（点一下切换）`} aria-label={GRID_LABEL[gridView]}>
+        {/* 回看新手引导：和网格按钮同一组、同一个样子 */}
+        <button className="float-btn guide-btn" data-guide="view" onClick={() => setGuideRun(n => n + 1)} title="使用引导" aria-label="使用引导">{ICON.help}</button>
+        <button className="float-btn" data-guide="view" onClick={() => setGridView(g => GRID_NEXT[g])} title={`${GRID_LABEL[gridView]}（点一下切换）`} aria-label={GRID_LABEL[gridView]}>
           {ICON[({ all: 'gridAll', major: 'gridMajor', none: 'gridNone', preview: 'gridPreview' } as const)[gridView]]}
         </button>
-        <div className="float-zoom" ref={zoomBoxRef} title="点数字直接输入比例，或在数字上滚动缩放">
+        <div className="float-zoom" data-guide="view" ref={zoomBoxRef} title="点数字直接输入比例，或在数字上滚动缩放">
           <button onClick={() => zoomTo(zoom / 1.5)} disabled={zoom <= 1} aria-label="缩小">−</button>
           <input
             className="zoom-input"
@@ -1856,7 +1858,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
           <button onClick={() => zoomTo(zoom * 1.5)} disabled={zoom >= maxZoom} aria-label="放大">＋</button>
         </div>
         {/* 小工具版不放全屏按钮：全屏由小红书容器管 */}
-        {platform.fullscreen && <button className="float-btn" onClick={full ? exitFull : enterFull} title={full ? '退出全屏（F / Esc）' : '全屏（F）'} aria-label={full ? '退出全屏' : '全屏'} aria-pressed={full}>{full ? ICON.exitFull : ICON.full}</button>}
+        {platform.fullscreen && <button className="float-btn" data-guide="view" onClick={full ? exitFull : enterFull} title={full ? '退出全屏（F / Esc）' : '全屏（F）'} aria-label={full ? '退出全屏' : '全屏'} aria-pressed={full}>{full ? ICON.exitFull : ICON.full}</button>}
       </div>
       </div>
 

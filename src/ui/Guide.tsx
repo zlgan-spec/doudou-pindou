@@ -1,20 +1,21 @@
-// 新手引导：第一次进编辑器时，别处变暗、只亮一块，一个分区一句话：右上角文件操作 → 色号清单 → 工具栏 → 成品预览（眼睛）→ 右下角看图。看过（或跳过）一次就不再自动出现，点顶栏的「?」重看
+// 新手引导：第一次进编辑器时，别处变暗、只亮一块，一个分区几行短句：右上角文件操作 → 色号清单 → 工具栏 → 成品预览（眼睛）→ 右下角看图。看过（或跳过）一次就不再自动出现，点顶栏的「?」重看
 import { platform } from '@platform';
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 const KEY = 'doudou-guide-v2'; // v2（2026-12-05）：加了成品预览这一步，看过旧引导的人再看一次
 const PAD = 6; // 亮出来的框比目标大一圈
 const GAP = 12; // 说明卡离亮框的距离
-const CARD_H = 172; // 说明卡大概多高（两行字），放上下时按它留位置
+const CARD_H = 150; // 说明卡还没量出来时先按这个高度放
 
-// 目标用 data-guide 标在元素上（Editor 里），改布局不用改这里；同名的几个元素合成一块亮
-const STEPS: Array<{ target: string; text: string }> = [
-  { target: 'file', text: `为图纸命名、收藏 / 换图 / ${platform.copy.exportLabel}` },
-  { target: 'beads', text: '点颜色只看这一色，再点一下取消；长按颜色可替换或删除' },
-  { target: 'tools', text: '图纸具体的修改功能，可进行 DIY 绘制' },
-  { target: 'finished', text: '成品预览：点眼睛，看这张图纸拼好、熨平后的样子；再点一下回到图纸' },
-  { target: 'view', text: '双指放大缩小、拖动图纸；点网格按钮切换视图，点 ? 再看一遍引导' },
+// 目标用 data-guide 标在元素上（Editor 里），改布局不用改这里；同名的几个元素合成一块亮。
+// 文案一行一个意思、自己换行（不靠浏览器折行），每行不超过 18 个字；第一步说明卡放在亮框下面，其余放上面（2026-12-05 定）
+const STEPS: Array<{ target: string; lines: string[]; below?: boolean }> = [
+  { target: 'file', lines: ['为图纸命名、收藏或更换图片', `点击「${platform.copy.exportLabel}」保存图纸`], below: true },
+  { target: 'beads', lines: ['点击色卡，仅显示该颜色，再点恢复', '长按色卡，可替换或删除颜色', '右侧可调整色数和图纸尺寸'] },
+  { target: 'tools', lines: ['使用画笔、橡皮、填充等工具', '自由编辑你的拼豆图纸'] },
+  { target: 'finished', lines: ['点击眼睛，预览拼好的成品效果', '再次点击，返回图纸'] },
+  { target: 'view', lines: ['双指缩放，拖动查看图纸细节', '点击网格，切换图纸视图', '点击「?」，随时重看引导'] },
 ];
 
 /** 同一步的几个元素合成一个框；不在同一行的（手机上名字在图纸上方、按钮在底部）只取和最后一个同一行的 */
@@ -47,6 +48,13 @@ function markSeen() {
 export function Guide({ replay = 0 }: { replay?: number }) {
   const [step, setStep] = useState<number | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  // 说明卡的真实高度（放在亮框上面时要用）：画出来以后量一次
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardHeight, setCardHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const h = cardRef.current?.offsetHeight;
+    if (h && h !== cardHeight) setCardHeight(h);
+  });
 
   useEffect(() => {
     if (replay) setStep(0);
@@ -138,31 +146,28 @@ export function Guide({ replay = 0 }: { replay?: number }) {
   const last = step === STEPS.length - 1;
   const hole = { left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 };
 
-  // 说明卡放在亮框旁边：右边放得下放右边，否则左边，再不行放上下（手机）；都夹在屏幕里
-  const CARD_W = Math.min(280, window.innerWidth - 32);
+  // 说明卡：宽度统一，高度随文案；第一步放在亮框下面，其余放在上面，离亮框 12px；左右夹在屏幕里，和亮框右对齐
+  const CARD_W = Math.min(300, window.innerWidth - 32);
   const vw = window.innerWidth, vh = window.innerHeight;
-  let left: number, top: number;
-  const wide = hole.width > hole.height * 2; // 横条（顶栏按钮、右下角）：说明卡放上下，放左右会挡住别的按钮
-  if (!wide && hole.left + hole.width + GAP + CARD_W <= vw - 16) {
-    left = hole.left + hole.width + GAP;
-    top = hole.top;
-  } else if (!wide && hole.left - GAP - CARD_W >= 16) {
-    left = hole.left - GAP - CARD_W;
-    top = hole.top;
-  } else {
-    left = hole.left + hole.width - CARD_W; // 右对齐：这几块都靠右
-    top = hole.top + hole.height + GAP + CARD_H <= vh - 16 ? hole.top + hole.height + GAP : hole.top - GAP - CARD_H;
-  }
+  const cardH = cardHeight ?? CARD_H;
+  const below = !!STEPS[step].below;
+  let top = below ? hole.top + hole.height + GAP : hole.top - GAP - cardH;
+  if (top < 16 || top + cardH > vh - 16) top = below ? hole.top - GAP - cardH : hole.top + hole.height + GAP; // 这一边放不下就放另一边
+  top = Math.max(16, Math.min(top, vh - cardH - 16));
+  let left = hole.left + hole.width - CARD_W;
+  // 电脑上色号清单、工具栏是竖长条：上下放不下，放在亮框右边（右边不够放左边），顶端对齐
+  const tall = hole.height > hole.width * 1.5;
+  if (tall && hole.left + hole.width + GAP + CARD_W <= vw - 16) { left = hole.left + hole.width + GAP; top = Math.max(16, Math.min(hole.top, vh - cardH - 16)); }
+  else if (tall && hole.left - GAP - CARD_W >= 16) { left = hole.left - GAP - CARD_W; top = Math.max(16, Math.min(hole.top, vh - cardH - 16)); }
   left = Math.max(16, Math.min(left, vw - CARD_W - 16));
-  top = Math.max(16, Math.min(top, vh - CARD_H - 16));
 
   // 点哪里都是下一步（像常见的引导那样），只有「跳过」例外
   return createPortal(
     <div className="guide" role="dialog" aria-modal="true" aria-label="新手引导" onClick={next}>
       <div className="guide-hole" style={hole} />
-      <div className="guide-card" style={{ left, top, width: CARD_W }} key={step}>
+      <div className="guide-card" ref={cardRef} style={{ left, top, width: CARD_W }} key={step}>
         <span className="guide-count">{step + 1} / {STEPS.length}</span>
-        <p>{STEPS[step].text}</p>
+        <p>{STEPS[step].lines.map(l => <span key={l}>{l}</span>)}</p>
         <div className="guide-actions">
           {!last && <button className="btn link small" onClick={e => { e.stopPropagation(); finish(); }}>跳过</button>}
           <button className="btn primary pill small">{last ? '知道了' : '下一步'}</button>
