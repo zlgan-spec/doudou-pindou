@@ -16,7 +16,7 @@ export const copy: Copy = {
   sheetExportLabel: '存相册',
   viewerHint: '',
   viewerHintSizes: n => `有 ${n} 个尺寸，选好尺寸再存相册`,
-  mineNote: '收藏只保存在这台手机的小工具里',
+  mineNote: '', // 页脚已经写了「图片只在你的手机里处理」，这里不再重复
   colorPicked: code => `已选 ${code}，回做豆图直接画`,
   colorsHint: '点色卡选色号，回到做豆图直接画',
   colorsFaq: '点任意一张色卡就会选中这个色号，回到做豆图时画笔直接用它。',

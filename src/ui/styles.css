@@ -148,7 +148,7 @@ a { color: inherit; }
 .page-actions .icon-only[aria-pressed='true'] { background: var(--fill); color: var(--ink); border-color: transparent; }
 .page-actions .icon-only[aria-pressed='true'] svg { fill: currentColor; }
 
-/* ---------- 框：左右两条竖线，每一行之间一条横线，交点有小圆点 ---------- */
+/* ---------- 框：左右两条竖线；横线只有导航栏下面那一条（交点有小方块） ---------- */
 .frame { max-width: var(--frame); margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line); min-height: calc(100vh - 65px); display: flex; flex-direction: column; } /* 65 = 顶栏 64 + 底线 1，内容少时正好一屏不出滚动条 */
 .frame-row { position: relative; border-bottom: 1px solid var(--line); }
 /* 线条交点的小方块（7×7，压在交点正中）：只放在横线碰到左右外框竖线的地方——
@@ -158,9 +158,9 @@ a { color: inherit; }
 .topbar .rails::before, .frame-row::before { left: 0; transform: translate(-50%, 50%); }
 .topbar .rails::after, .frame-row::after { right: 0; transform: translate(50%, 50%); }
 .frame-row[hidden] { display: none; }
-/* 首页只留导航栏下面那一条线：标题区、热门图纸下面都不画横线和交点小方块（2026-12-05 定） */
-.page-home .frame-row { border-bottom: 0; }
-.page-home .frame-row::before, .page-home .frame-row::after { display: none; }
+/* 每一页都只留导航栏下面那一条横线：内容区、页脚上面都不画横线和交点小方块（2026-12-05 定，先首页、后来所有页） */
+.frame-row { border-bottom: 0; }
+.frame-row::before, .frame-row::after { display: none; }
 .frame-row.view { flex: 1; }
 /* 做豆图第一步：点阵区撑满标题和页脚之间的空间，上传卡片在里面居中；内容多了照常往下长 */
 .frame-row.view:not([hidden]) { display: flex; flex-direction: column; }

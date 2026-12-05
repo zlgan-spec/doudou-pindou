@@ -95,7 +95,7 @@ export function Mine({ onOpen }: Props) {
           }}
         />
       )}
-      <p className="fine mine-note">{platform.copy.mineNote}</p>
+      {platform.copy.mineNote && entries.length > 0 && <p className="fine mine-note">{platform.copy.mineNote}</p>} {/* 网站版：有图纸时才提醒换设备前导出备份；空的时候不说 */}
     </>
   );
 }
