@@ -1107,9 +1107,11 @@ a { color: inherit; }
   .page-make .bead-merge { flex: none; gap: 4px; padding: 0; border: 0; }
   .page-make .bead-merge + .bead-merge { margin-left: -2px; }
   .page-make .bead-merge-head { justify-content: center; min-height: var(--control-s); padding: 0 10px; border-radius: var(--radius-s); background: var(--fill); }
-  .page-make .bead-merge-head span, .page-make .bead-merge-head .caret { display: none; }
-  .page-make .bead-merge-head.size-head span { display: inline-block; margin-right: 4px; color: var(--muted); } /* 「换尺寸 78×78」：手机上也写出能换尺寸 */
+  /* 手机上收起时只写当前值加 ▾（「18 色 ▾」「78×78 ▾」）：一眼看到现在是多少，▾ 说明点开能换（2026-12-05 定） */
+  .page-make .bead-merge-head span { display: none; }
+  .page-make .bead-merge-head { gap: 6px; }
   .page-make .bead-merge-head b { margin: 0; }
+  .page-make .bead-merge-head .caret { display: inline-block; color: var(--muted); }
   .page-make .bead-merge.open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 10px; padding: 14px var(--gutter) 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; background: var(--surface); box-shadow: var(--shadow-up); max-height: 70vh; overflow: auto; }
   .page-make .bead-merge.open .bead-merge-head { justify-content: flex-start; background: none; padding: 0; }
   .page-make .bead-merge.open .bead-merge-head span, .page-make .bead-merge.open .bead-merge-head .caret { display: inline-block; }
