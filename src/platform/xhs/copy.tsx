@@ -15,7 +15,7 @@ export const copy: Copy = {
   exportTitle: '保存高清图纸到相册',
   sheetExportLabel: '存相册',
   viewerHint: '',
-  viewerHintSizes: n => `图纸有${'零一两三四五六七八九'[n] ?? n}个尺寸，记得勾选对应的豆板尺寸，再点击按钮哦`,
+  viewerHintSizes: () => '记得先选豆板尺寸哦',
   mineNote: '', // 页脚已经写了「图片只在你的手机里处理」，这里不再重复
   colorPicked: code => `已选 ${code}，回做豆图直接画`,
   colorsHint: '点色卡选色号，回到做豆图直接画',
