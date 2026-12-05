@@ -296,6 +296,26 @@ a { color: inherit; }
 .sc-d-dots { display: flex; gap: 8px; }
 .sc-d-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--line); }
 .sc-d-dots button.on { width: 20px; background: var(--ink); }
+/* E / F：原图 → 拼豆图纸演示 */
+.sc-demo { position: relative; width: min(320px, 78vw); aspect-ratio: 1; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.sc-demo img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; }
+.sc-demo-src { image-rendering: auto; }
+.sc-wipe .sc-demo-out { clip-path: inset(0 100% 0 0); animation: sc-wipe 4.5s var(--ease) infinite; }
+.sc-wipe .sc-demo-line { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent, #9b5cf6); left: 0; animation: sc-line 4.5s var(--ease) infinite; }
+@keyframes sc-wipe { 0%, 10% { clip-path: inset(0 100% 0 0); } 55%, 85% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
+@keyframes sc-line { 0%, 10% { left: 0; opacity: 1; } 55% { left: 100%; opacity: 1; } 56%, 100% { left: 100%; opacity: 0; } }
+.sc-slide .sc-demo-out { clip-path: inset(0 calc(100% - var(--at)) 0 0); }
+.sc-slide .sc-demo-line { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; transform: translateX(-50%); background: var(--ink); pointer-events: none; }
+.sc-slide .sc-demo-line i { position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: var(--radius-pill); background: var(--ink); }
+.sc-slide input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.sc-demo-tag { position: absolute; bottom: 10px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--bg); font-size: var(--text-xs); color: var(--muted); }
+.sc-tag-l { left: 10px; }
+.sc-tag-r { right: 10px; }
+.sc-points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 520px; margin: 0; padding: 0; list-style: none; text-align: center; }
+.sc-points li { display: flex; flex-direction: column; gap: 2px; }
+.sc-points b { font-size: var(--text-m); font-weight: 600; }
+.sc-points span { font-size: var(--text-xs); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .sc-wipe .sc-demo-out { clip-path: none; } .sc-wipe .sc-demo-line { display: none; } }
 @media (max-width: 720px) {
   .sc-a-row { gap: 10px; }
   .sc-a-img { padding: 8px; }

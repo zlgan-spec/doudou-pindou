@@ -1,10 +1,10 @@
 // 首页标题下面的热门图纸展示（2026-12-05 做了四版给 Ruby 挑，选定前只在本地开发时用 ?home=A|B|C|D 看，正式版不出现）。
 // 图从图纸库的置顶系列里取（第五人格、世界名画、再见爱人……），点了进对应的系列。
 import { useEffect, useState } from 'react';
-import { groupSeries, loadLibrary, type Library, type LibraryPattern } from './library';
+import { groupSeries, loadLibrary, refUrl, type Library, type LibraryPattern } from './library';
 import { libraryThumb } from './Patterns';
 
-export type ShowcaseVariant = 'A' | 'B' | 'C' | 'D';
+export type ShowcaseVariant = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 
 interface Pick { series: { id: string; name: string }; cover: LibraryPattern; items: LibraryPattern[] }
 
@@ -31,6 +31,22 @@ export function HomeShowcase({ variant }: { variant: ShowcaseVariant }) {
     return () => window.clearInterval(t);
   }, [variant, picks]);
   if (!picks || !picks.length) return null;
+
+  // E / F：拿一张带原图的图纸，演示「原图 → 拼豆图纸」，下面三条卖点（产品首页常见做法：动效讲清产品做什么）
+  if (variant === 'E' || variant === 'F') {
+    const demo = picks.flatMap(k => [k.cover, ...k.items]).find(p => p.ref) ?? null;
+    if (!demo || !demo.ref) return null;
+    return (
+      <section className="showcase sc-e" aria-label="原图变拼豆图纸">
+        {variant === 'E' ? <WipeDemo src={refUrl(demo.ref)} pattern={libraryThumb(demo.id, demo.grid)} /> : <SliderDemo src={refUrl(demo.ref)} pattern={libraryThumb(demo.id, demo.grid)} />}
+        <ul className="sc-points">
+          <li><b>免费</b><span>不用注册，直接用</span></li>
+          <li><b>不上传</b><span>图片只在你手机里处理</span></li>
+          <li><b>照着拼</b><span>标好 MARD 色号和颗数</span></li>
+        </ul>
+      </section>
+    );
+  }
 
   const thumb = (p: LibraryPattern) => <img src={libraryThumb(p.id, p.grid)} alt="" />;
 
@@ -85,5 +101,31 @@ export function HomeShowcase({ variant }: { variant: ShowcaseVariant }) {
         {picks.map((x, i) => <button key={x.series.id} role="tab" aria-selected={i === at % picks.length} className={i === at % picks.length ? 'on' : ''} onClick={() => setAt(i)} aria-label={x.series.name} />)}
       </div>
     </section>
+  );
+}
+
+/** E：原图上面盖着图纸，一条扫描线从左往右扫过去，扫过的地方变成豆子，循环 */
+function WipeDemo({ src, pattern }: { src: string; pattern: string }) {
+  return (
+    <div className="sc-demo sc-wipe" aria-hidden>
+      <img src={src} alt="" className="sc-demo-src" />
+      <img src={pattern} alt="" className="sc-demo-out" />
+      <span className="sc-demo-line" />
+      <span className="sc-demo-tag sc-tag-l">原图</span><span className="sc-demo-tag sc-tag-r">拼豆图纸</span>
+    </div>
+  );
+}
+
+/** F：前后对比，拖中间那条线（手指、鼠标都行），左边原图、右边图纸 */
+function SliderDemo({ src, pattern }: { src: string; pattern: string }) {
+  const [at, setAt] = useState(50);
+  return (
+    <div className="sc-demo sc-slide" style={{ ['--at' as string]: `${at}%` }}>
+      <img src={pattern} alt="" className="sc-demo-src" />
+      <img src={src} alt="" className="sc-demo-out" />
+      <span className="sc-demo-line"><i /></span>
+      <span className="sc-demo-tag sc-tag-l">原图</span><span className="sc-demo-tag sc-tag-r">拼豆图纸</span>
+      <input type="range" min={0} max={100} value={at} onChange={e => setAt(Number(e.target.value))} aria-label="拖动对比原图和图纸" />
+    </div>
   );
 }
