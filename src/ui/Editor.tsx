@@ -10,6 +10,7 @@ import { MAX_COLORS, SIZES, boardFor, boardTiles, type SizeId, type StyleId } fr
 import { commit, copySpot, denoise, fillRect, fitOnBoard, fillRegion, growToFit, mirrorGrid, mirrorRect, outlineGrid, paintCells, redo, reduceColors, replaceColor, undo, type History, type Rect } from '../core/edit';
 import { legendOf, type Grid } from '../core/grid';
 import { colorOf } from '../core/palette';
+import { finishedScale, renderFinished } from '../core/finished';
 import { boardName, hitCell, hitLegend, renderSheet, renderSheetDiff, sheetLayout, sheetLogoReady } from '../render/sheet';
 import { Logo } from './Logo';
 import { Guide } from './Guide';
@@ -129,10 +130,10 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const detailRef = useRef<HTMLCanvasElement>(null); // 大图放大后叠在上面的清晰画布，只画看得见的那一块
   // 网格视图：全部 → 只留每 10 格粗线 → 不显示 → 全部，只改屏幕上的看法，导出照常带完整网格
-  // 第四种「预览」：网格和色号都不显示，看整体效果
+  // 第四种「预览」：看拼好、熨平之后的成品样子（竖线从左往右扫过去，扫过的地方变成成品）；再点一下回到图纸
   const [gridView, setGridView] = useState<'all' | 'major' | 'none' | 'preview'>('all');
   const GRID_NEXT = { all: 'major', major: 'none', none: 'preview', preview: 'all' } as const;
-  const GRID_LABEL = { all: '网格：全部', major: '网格：只留每 10 颗粗线', none: '网格：不显示', preview: '预览：网格和色号都不显示' } as const;
+  const GRID_LABEL = { all: '网格：全部', major: '网格：只留每 10 颗粗线', none: '网格：不显示', preview: '成品预览：拼好、熨平后的样子' } as const;
   const gridLines = gridView === 'preview' ? 'none' : gridView;
   const showCodes = gridView !== 'preview';
 
@@ -377,6 +378,47 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
   const cropK = fit ? fit.scale * zoom : 0;
   const canvasStyle = fit ? { width: fit.w * zoom, height: natural.height * cropK, marginTop: -crop.top * cropK } : undefined;
   const overlayStyle = fit ? { left: 0, top: -crop.top * cropK, width: fit.w * zoom, height: natural.height * cropK } : undefined;
+
+  // 成品预览：盖在网格那一块上的一张成品图（四周多出一圈给投影和胀出来的边），跟着缩放、拖动走。
+  // 进预览时竖线扫一遍；预览里改了图，停一下再悄悄重画，不再扫
+  const finishedRef = useRef<HTMLCanvasElement>(null);
+  const [finished, setFinished] = useState<{ s: number; pad: number; sweep: number; image: ImageData } | null>(null);
+  const [finishedBusy, setFinishedBusy] = useState(false);
+  const sweepNo = useRef(0);
+  const wasPreview = useRef(false);
+  useEffect(() => {
+    if (gridView !== 'preview') { wasPreview.current = false; setFinished(null); setFinishedBusy(false); return; }
+    const entering = !wasPreview.current;
+    wasPreview.current = true;
+    if (entering) setFinishedBusy(true);
+    const t = window.setTimeout(() => {
+      const grid = doc.grid;
+      const s = finishedScale(grid, 2000);
+      const img = renderFinished(grid, s);
+      if (entering) sweepNo.current++;
+      setFinished({ s, pad: (img.width - grid.width * s) / 2, sweep: sweepNo.current, image: new ImageData(img.data as Uint8ClampedArray<ArrayBuffer>, img.width, img.height) });
+      setFinishedBusy(false);
+    }, entering ? 30 : 250);
+    return () => window.clearTimeout(t);
+  }, [gridView, doc.grid]);
+  // 进预览时这层会换一个新的（重放扫过去的动画），所以每次挂上之后再把图画进去
+  useLayoutEffect(() => {
+    const c = finishedRef.current;
+    if (!c || !finished) return;
+    c.width = finished.image.width;
+    c.height = finished.image.height;
+    c.getContext('2d')!.putImageData(finished.image, 0, 0);
+  }, [finished]);
+  const finishedStyle = fit && finished ? (() => {
+    const u = natural.cell / finished.s; // 成品图一个像素 = 多少版式单位
+    const padL = finished.pad * u;
+    return {
+      left: (natural.gridX - padL) * cropK,
+      top: (natural.gridY - padL - crop.top) * cropK,
+      width: (doc.grid.width * natural.cell + padL * 2) * cropK,
+      height: (doc.grid.height * natural.cell + padL * 2) * cropK,
+    };
+  })() : { display: 'none' };
 
   // 清晰画布画的是哪一块（版式坐标）：看得见的范围四周多留 30%，滚动、缩放时超出了才换一块重画
   const [detail, setDetail] = useState<{ x: number; y: number; w: number; h: number; zoom: number } | null>(null);
@@ -1544,7 +1586,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
 
       <div className={`sheet-stage ${full ? 'full' : ''}`}>
         {/* 出图、换尺寸、减少颜色要等一下时，图纸正中间转圈（等得很短就不出，免得一闪） */}
-        {(busy || fewerBusy) && <div className="sheet-loading" role="status" aria-label="正在生成图纸"><span><i /></span></div>}
+        {(busy || fewerBusy || finishedBusy) && <div className="sheet-loading" role="status" aria-label="正在生成图纸"><span><i /></span></div>}
         {/* 统一的细滚动条：图纸放大后横竖各一条，工具栏放不下时一条 */}
         {narrow && <><ScrollBar target={viewRef} axis="x" inside deps={[zoom]} /><ScrollBar target={viewRef} axis="y" deps={[zoom]} /><ScrollBar target={railRef} axis="x" inside /></>}
       <div
@@ -1563,6 +1605,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
             <canvas ref={canvasRef} className={`sheet ${editing ? 'editing' : ''} ${penMode ? 'pen-mode' : ''}`} style={canvasStyle} aria-label="拼豆图纸" />
             <canvas ref={detailRef} className="sheet-detail" style={detailStyle} aria-hidden />
             <canvas ref={overlayRef} className={`sheet-overlay ${editing ? '' : 'hidden'}`} style={overlayStyle} />
+            <div className="sheet-finished" key={finished?.sweep ?? 0} style={finishedStyle} aria-hidden><canvas ref={finishedRef} /><i /></div>
           </div>
           {tool === 'select' && (float || sel) && !selDragging && fit && (() => {
             const k = (fit.w * zoom) / natural.width;
