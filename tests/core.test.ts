@@ -147,6 +147,12 @@ describe('编辑', () => {
     expect(denoise(clean)).toBe(clean);
   });
 
+  it('降噪分档：4 颗的小块轻档留着，中档并掉', () => {
+    const g = gridFrom(['AAAAAA', 'AAAAAA', 'AABBAA', 'AABBAA', 'AAAAAA', 'AAAAAA'], { A: 'A6', B: 'A10' });
+    expect(denoise(g, 1)).toBe(g);
+    expect(legendOf(denoise(g, 2)).map(l => l.code)).toEqual(['A6']);
+  });
+
   it('撤销后等于操作前，重做恢复', () => {
     let h = startHistory(base);
     const changed = paintCells(base, [[0, 0]], 'H2');

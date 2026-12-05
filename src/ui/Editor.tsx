@@ -121,6 +121,8 @@ interface Props {
   sizing?: { value: Sizing; onChange: (v: Sizing) => void; aspect?: number };
 }
 
+const DENOISE_LABELS = ['关', '轻', '中', '强'];
+
 export function Editor({ history, onHistory, style, fullBoard, starred = false, onToggleStar, name = '', onRename, onImport, removeBg, onToggleRemoveBg, busy = false, notice = null, active = true, reference = null, colorRange, sizing }: Props) {
   const doc = history.present;
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1377,21 +1379,24 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
   };
 
 
-  // 降噪是开关：打开时记下改了哪些格子，再点一次换回去
+  // 降噪是一根四档的拉杆（关 / 轻 / 中 / 强）：记下降噪改了哪些格子，换档时先换回去再按新的档降，之后的手改不受影响
   const [denoised, setDenoised] = useState<Map<number, [string | null, string | null]> | null>(null);
+  const [denoiseLevel, setDenoiseLevel] = useState(0);
   const [denoiseNote, setDenoiseNote] = useState('');
-  const toggleDenoise = () => {
+  const shownDenoise = denoised ? denoiseLevel : 0;
+  const changeDenoise = (level: number) => {
+    if (level === shownDenoise) return;
+    let base = doc.grid;
     if (denoised) {
-      restore(denoised);
-      setDenoised(null);
-      setDenoiseNote('');
-      return;
+      const cells = doc.grid.cells.slice();
+      for (const [i, [before, after]] of denoised) if (cells[i] === after) cells[i] = before;
+      base = { ...doc.grid, cells };
     }
-    const next = denoise(doc.grid);
-    const changes = diffOf(doc.grid, next);
-    if (!changes.size) return setDenoiseNote('没有零碎的杂点，不用降噪');
-    setDenoised(changes);
-    setDenoiseNote(`清理了 ${changes.size} 颗零碎的豆子`);
+    setDenoiseLevel(level);
+    const next = level ? denoise(base, level as 1 | 2 | 3) : base;
+    const changes = diffOf(base, next);
+    setDenoised(changes.size ? changes : null);
+    setDenoiseNote(!level ? '' : changes.size ? `清理了 ${changes.size} 颗零碎的豆子` : '没有零碎的杂点，不用降噪');
     apply(next);
   };
 
@@ -1715,10 +1720,13 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
             <span><b>水平镜像</b></span>
             <i aria-hidden />
           </button>
-          <button className="switch-row" role="switch" aria-checked={!!denoised} onClick={toggleDenoise} title="零碎的一两颗杂点并进旁边的色块">
+          <div className="switch-row denoise-row" title="零碎的同色小块并进旁边的色块，越往右并得越多">
             <span><b>降噪</b>{denoiseNote && <small>{denoiseNote}</small>}</span>
-            <i aria-hidden />
-          </button>
+          </div>
+          <div className="denoise-range">
+            <input type="range" min={0} max={3} step={1} value={shownDenoise} aria-label="降噪" aria-valuetext={DENOISE_LABELS[shownDenoise]} onChange={e => changeDenoise(Number(e.target.value))} />
+            <div className="denoise-ticks" aria-hidden>{DENOISE_LABELS.map((t, i) => <span key={t} className={i === shownDenoise ? 'on' : ''}>{t}</span>)}</div>
+          </div>
         </div>
       )}
       {tool === 'text' && (

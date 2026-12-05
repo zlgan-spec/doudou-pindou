@@ -409,6 +409,11 @@ a { color: inherit; }
 .switch-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: var(--radius-s); background: none; text-align: left; color: var(--ink); }
 .switch-row:hover:not(:disabled) { background: var(--fill); }
 .switch-row:disabled { opacity: 0.5; cursor: progress; }
+.denoise-row, .denoise-row:hover:not(:disabled) { padding-bottom: 0; background: none; }
+.denoise-range { padding: 4px 12px 10px; }
+.denoise-range input[type='range'] { display: block; width: 100%; margin: 0; accent-color: var(--ink); }
+.denoise-ticks { display: flex; justify-content: space-between; margin-top: 2px; font-size: var(--text-s); color: var(--faint); }
+.denoise-ticks span.on { color: var(--ink); font-weight: 600; }
 .switch-row span { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .switch-row b { font-size: var(--text-l); font-weight: 500; }
 .switch-row small { font-size: var(--text-s); color: var(--muted); }
