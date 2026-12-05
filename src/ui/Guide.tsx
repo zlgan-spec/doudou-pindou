@@ -13,7 +13,7 @@ const STEPS: Array<{ target: string; text: string }> = [
   { target: 'file', text: `为图纸命名、收藏 / 换图 / ${platform.copy.exportLabel}` },
   { target: 'beads', text: '点颜色只看这一色，再点一下取消；长按颜色可替换或删除' },
   { target: 'tools', text: '图纸具体的修改功能，可进行 DIY 绘制' },
-  { target: 'view', text: '双指放大缩小、拖动图纸；点网格按钮切换视图，点四颗豆子看拼好、熨平后的成品，点 ? 再看一遍引导' },
+  { target: 'view', text: '双指放大缩小、拖动图纸；点网格按钮切换视图，点眼睛看拼好、熨平后的成品，点 ? 再看一遍引导' },
 ];
 
 /** 同一步的几个元素合成一个框；不在同一行的（手机上名字在图纸上方、按钮在底部）只取和最后一个同一行的 */
