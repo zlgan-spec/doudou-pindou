@@ -758,7 +758,7 @@ a { color: inherit; }
 .viewer-facts .seg { margin: -6px 0; } /* 尺寸滑块比文字高，不把这一行撑得比别的行高 */
 .viewer-facts a { color: var(--ink); text-underline-offset: 3px; }
 .viewer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } /* 三个按钮一行、一样宽一样高：看成品、改图纸、存相册（黑色）；网站和小工具同名（2026-12-05 定） */
-/* 和上面的尺寸切换是一套：浅灰底胶囊，按下的「看图纸」变成白底描边（同尺寸切换选中那一格），只有存相册 / 下载是黑的（2026-12-05 定） */
+/* 和上面的尺寸切换是一套：浅灰底胶囊，按下的「看成品」变成白底描边（同尺寸切换选中那一格），只有存相册是黑的（2026-12-05 定） */
 .viewer-actions .btn { flex: 1 1 0; min-width: 0; height: var(--control-s); padding: 0 8px; white-space: nowrap; }
 .viewer-actions .btn:not(.primary) { background: var(--fill); border-color: transparent; }
 .viewer-actions .btn[aria-pressed='true'], .viewer-actions .btn[aria-pressed='true']:hover:not(:disabled) { background: var(--surface); border-color: transparent; color: var(--ink); box-shadow: var(--shadow-0); }

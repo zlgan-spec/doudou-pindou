@@ -112,6 +112,8 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   useEffect(warmUp, []);
 
   // 出图、颜色数量拉杆换出来的图都记在这里（拉杆不算手改）：当前图在里面，换尺寸 / 风格时就不用问「会丢掉你改过的内容」
+  // 「看成品」开着时换尺寸、重新生成：编辑器会重建，预览要接着开着
+  const finishedPreview = useState(false);
   const cleanGrids = useRef(new WeakSet<Grid>());
   const edited = !!history && history.past.length > 0 && !cleanGrids.current.has(history.present.grid);
   // 从"我的收藏"打开的没有原图：只能编辑，不能改尺寸 / 风格重新生成
@@ -605,6 +607,7 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
           {history ? (
             <Editor
               key={genId}
+              finishedPreview={finishedPreview}
               history={history}
               onHistory={setHistory}
               style={style}

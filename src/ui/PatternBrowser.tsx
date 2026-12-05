@@ -29,7 +29,7 @@ export interface BrowserItem {
 
 interface Props {
   items: BrowserItem[];
-  /** 大图下面那排按钮；close 用于点了「改图纸」之类要离开的操作；look 是「看成品 / 看图纸」切换按钮，由各页放在最前面（顺序：看成品、改图纸、存相册） */
+  /** 大图下面那排按钮；close 用于点了「改图纸」之类要离开的操作；look 是「看成品」开关按钮（字不变，按下变白底描边），由各页放在最前面（顺序：看成品、改图纸、存相册） */
   actions: (item: BrowserItem, close: () => void, look: ReactNode) => ReactNode;
   /** 我的收藏：右上角「选择」，勾几张一起取消收藏 */
   onRemove?: (ids: string[]) => void;
@@ -419,7 +419,7 @@ function Viewer({ item: card, title, prefer, actions, onClose, onStep }: { item:
           {item.credit && <div><dt>出处</dt><dd>{item.credit}</dd></div>}
         </dl>
         <div className="viewer-actions">{actions(item, () => dialog.current?.close(), (
-          <button className="btn pill" aria-pressed={look === 'finished'} onClick={() => setLook(l => (l === 'sheet' ? 'finished' : 'sheet'))}>{look === 'sheet' ? '看成品' : '看图纸'}</button>
+          <button className="btn pill" aria-pressed={look === 'finished'} title={look === 'finished' ? '再点一下回到图纸' : undefined} onClick={() => setLook(l => (l === 'sheet' ? 'finished' : 'sheet'))}>看成品</button>
         ))}</div>
         {(() => {
           const hint = card.sizes && card.sizes.length > 1 ? platform.copy.viewerHintSizes(card.sizes.length) : platform.copy.viewerHint;

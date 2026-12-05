@@ -4,7 +4,7 @@ import { editedCard, toggleCard, type CardLayer } from '../core/cardLayer';
 import { platform } from '@platform';
 import type { ExportImage } from '../platform/types';
 import { createPortal } from 'react-dom';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
 import { textColorOn } from '../core/color';
 import { MAX_COLORS, SIZES, boardFor, boardTiles, type SizeId, type StyleId } from '../core/config';
 import { commit, copySpot, denoise, fillRect, fitOnBoard, fillRegion, growToFit, mirrorGrid, mirrorRect, outlineGrid, paintCells, redo, reduceColors, replaceColor, undo, type History, type Rect } from '../core/edit';
@@ -124,6 +124,8 @@ interface Props {
   /** 有原图时才能对照 */
   reference?: Reference | null;
   /** 有原图时「颜色数量」才能往右加：base 是刚生成时的色数（滑块正中），rich 是用原图按尽量多的颜色生成的一份（点开时 onOpen 在后台算，算好前为 null） */
+  /** 「看成品」开没开：出图页管着，编辑器重建（换尺寸、重新生成）后接着开着 */
+  finishedPreview?: [boolean, Dispatch<SetStateAction<boolean>>];
   colorRange?: { base: number; rich: Grid | null; loadRich: () => Promise<Grid>; fewer?: (n: number, smooth: number) => Promise<Grid>; /** 出图和拉杆换出来的图（不算手改），和出图页共用一份 */ clean?: WeakSet<Grid> };
   /** 有原图时才能换尺寸（用原图重新生成） */
   sizing?: { value: Sizing; onChange: (v: Sizing) => void; aspect?: number };
@@ -131,7 +133,7 @@ interface Props {
 
 const DENOISE_LABELS = ['关', '轻', '中', '强'];
 
-export function Editor({ history, onHistory, style, fullBoard, starred = false, onToggleStar, name = '', onRename, onImport, removeBg, onToggleRemoveBg, busy = false, notice = null, active = true, reference = null, colorRange, sizing }: Props) {
+export function Editor({ history, onHistory, finishedPreview, style, fullBoard, starred = false, onToggleStar, name = '', onRename, onImport, removeBg, onToggleRemoveBg, busy = false, notice = null, active = true, reference = null, colorRange, sizing }: Props) {
   const doc = history.present;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -389,35 +391,48 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
   // 成品预览：盖在网格那一块上的一张成品图（四周多出一圈给投影和胀出来的边），跟着缩放、拖动走。
   // 进预览时竖线扫一遍；预览里改了图，停一下再悄悄重画，不再扫
   const finishedRef = useRef<HTMLCanvasElement>(null);
-  const [finished, setFinished] = useState<{ s: number; pad: number; sweep: number; image: ImageData } | null>(null);
+  // 只记尺寸和位置，图本身画好就直接放进画布、不再另存一份（104 的成品图一张就十几 MB，手机里内存紧，存两份容易被系统清空画布）
+  const [finished, setFinished] = useState<{ s: number; pad: number; w: number; h: number; sweep: number } | null>(null);
+  const finishedImg = useRef<ReturnType<typeof renderFinished> | null>(null);
   const [finishedBusy, setFinishedBusy] = useState(false);
-  const [showFinished, setShowFinished] = useState(false); // 右下角「成品」按钮
+  // 右下角「成品」按钮：出图页传进来就用它的（换尺寸、重新生成后编辑器会重建，预览要接着开着）
+  const [ownFinished, setOwnFinished] = useState(false);
+  const showFinished = finishedPreview ? finishedPreview[0] : ownFinished;
+  const setShowFinished = finishedPreview ? finishedPreview[1] : setOwnFinished;
   const sweepNo = useRef(0);
   const wasPreview = useRef(false);
   useEffect(() => {
     if (!showFinished) { wasPreview.current = false; setFinished(null); setFinishedBusy(false); return; }
     const entering = !wasPreview.current;
     wasPreview.current = true;
-    if (entering) setFinishedBusy(true);
-    const t = window.setTimeout(() => {
+    let cancelled = false;
+    // 进预览、预览里换了图都转圈：画一张要在主线程上算一会儿，先让转圈画出来再算
+    const t = window.setTimeout(async () => {
+      setFinishedBusy(true);
+      await afterPaint();
+      if (cancelled) return;
       const grid = doc.grid;
-      const s = finishedScale(grid, 2000);
+      // 最多约 250 万像素：够看清每颗豆，手机内存也扛得住
+      const s = Math.max(2, Math.min(finishedScale(grid, 2000), Math.floor(Math.sqrt(2.5e6) / (Math.max(grid.width, grid.height) + 1.6))));
       const img = renderFinished(grid, s);
+      finishedImg.current = img;
       if (entering) sweepNo.current++;
-      setFinished({ s, pad: (img.width - grid.width * s) / 2, sweep: sweepNo.current, image: new ImageData(img.data as Uint8ClampedArray<ArrayBuffer>, img.width, img.height) });
+      setFinished({ s, pad: (img.width - grid.width * s) / 2, w: grid.width, h: grid.height, sweep: sweepNo.current });
       setFinishedBusy(false);
-    }, entering ? 30 : 250);
-    return () => window.clearTimeout(t);
+    }, entering ? 0 : 250);
+    return () => { cancelled = true; window.clearTimeout(t); };
   }, [showFinished, doc.grid]);
-  // 进预览时这层会换一个新的（重放扫过去的动画），所以每次挂上之后再把图画进去
+  // 进预览时这层会换一个新的（重放扫过去的动画），所以每次挂上之后再把图画进去；画完就不再留着这份数据
   useLayoutEffect(() => {
-    const c = finishedRef.current;
-    if (!c || !finished) return;
-    c.width = finished.image.width;
-    c.height = finished.image.height;
-    c.getContext('2d')!.putImageData(finished.image, 0, 0);
+    const c = finishedRef.current, img = finishedImg.current;
+    if (!c || !finished || !img) return;
+    c.width = img.width;
+    c.height = img.height;
+    c.getContext('2d')?.putImageData(new ImageData(img.data as Uint8ClampedArray<ArrayBuffer>, img.width, img.height), 0, 0);
+    finishedImg.current = null;
   }, [finished]);
-  const finishedStyle = fit && finished ? (() => {
+  // 换了尺寸、旧的成品图对不上新网格时先不显示，等新图画好
+  const finishedStyle = fit && finished && finished.w === doc.grid.width && finished.h === doc.grid.height ? (() => {
     const u = natural.cell / finished.s; // 成品图一个像素 = 多少版式单位
     const padL = finished.pad * u;
     return {
