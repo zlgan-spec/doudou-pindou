@@ -466,6 +466,7 @@ a { color: inherit; }
 .sheet-detail { position: absolute; pointer-events: none; } /* 大图放大后只画看得见那块的清晰画布 */
 .sheet-overlay { z-index: 1; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* 成品预览：盖在网格上的成品图。进预览时从左往右揭开，一条竖线跟着扫过去；不挡画笔（改了图会自己重画） */
+/* 做豆图里点眼睛看成品：保持浅底（成品图自带的米色底），不跟大图的黑底统一（2026-12-05 定） */
 .sheet-finished { z-index: 1; position: absolute; pointer-events: none; -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); animation: finished-reveal 0.7s var(--ease-out) both; }
 .sheet-finished canvas { display: block; width: 100%; height: 100%; }
 .sheet-finished i { position: absolute; top: 0; bottom: 0; left: 100%; width: 2px; transform: translateX(-50%); background: var(--surface); box-shadow: var(--shadow-1); animation: finished-line 0.7s var(--ease-out) both; }
