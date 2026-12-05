@@ -69,7 +69,7 @@ export const copy: Copy = {
       {
         title: '06 · 开源与商标',
         body: [
-          'DouDou 的源代码采用 MIT 协议开源，用到的第三方组件和字体按各自的协议使用，详见网页底部和项目仓库。',
+          'DouDou 的源代码采用 MIT 协议开源。用到的第三方组件和字体按各自的协议使用：抠图模型 U²-Netp（Apache-2.0）；文字工具的字体 Fusion Pixel Font、Resource Han Rounded、站酷庆科黄油体、得意黑（SIL Open Font License 1.1）。色号整理自公开的 MARD 色卡。',
           'MARD 是其权利人的商标。DouDou 是独立开发的项目，与 MARD 没有官方关联。',
         ],
       },
@@ -90,6 +90,6 @@ export const copy: Copy = {
       },
     ],
   },
-  footer: <>色号整理自公开 MARD 色卡 · 抠图 U²-Netp（Apache-2.0）· 字体 Fusion Pixel、Resource Han Rounded、站酷庆科黄油体、得意黑（OFL）· MIT 开源 · <a href={REPO} target="_blank" rel="noreferrer">GitHub</a> · <a href="#/terms">用户协议</a></>,
+  footer: <>图片只在你的浏览器里处理，不会上传 · <a href={REPO} target="_blank" rel="noreferrer">GitHub</a> · <a href="#/terms">用户协议</a></>, // 组件和字体的出处、协议写在用户协议「06 · 开源与商标」
   repoUrl: REPO,
 };
