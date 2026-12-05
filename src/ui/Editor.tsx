@@ -4,7 +4,7 @@ import { editedCard, toggleCard, type CardLayer } from '../core/cardLayer';
 import { platform } from '@platform';
 import type { ExportImage } from '../platform/types';
 import { createPortal } from 'react-dom';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
 import { textColorOn } from '../core/color';
 import { MAX_COLORS, SIZES, boardFor, boardTiles, type SizeId, type StyleId } from '../core/config';
 import { commit, copySpot, denoise, fillRect, fitOnBoard, fillRegion, growToFit, mirrorGrid, mirrorRect, outlineGrid, paintCells, redo, reduceColors, replaceColor, undo, type History, type Rect } from '../core/edit';
@@ -1308,6 +1308,27 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
   const [adjustOpen, setAdjustOpen] = useState(false);
   const adjustRef = useRef<HTMLDivElement>(null);
   const adjustBtnRef = useRef<HTMLButtonElement>(null);
+  // 手机上：底部「18 色 / 78×78」那一栏和上面工具栏对齐——左边的竖线对准「调整」前面的分隔线，右边对准工具栏里最右的按钮（2026-12-05 定）
+  const beadListRef = useRef<HTMLElement>(null);
+  const [sideCol, setSideCol] = useState<{ w: number; padR: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!narrow) return setSideCol(null);
+    const rail = railRef.current, list = beadListRef.current;
+    if (!rail || !list) return;
+    const measure = () => {
+      const adj = adjustBtnRef.current;
+      if (!adj) return;
+      const r = rail.getBoundingClientRect(), l = list.getBoundingClientRect(), a = adj.getBoundingClientRect();
+      const innerRight = r.right - (parseFloat(getComputedStyle(rail).paddingRight) || 0);
+      const w = Math.round(l.right - a.left), padR = Math.max(0, Math.round(l.right - innerRight));
+      setSideCol(w >= 56 && w <= l.width / 2 ? { w, padR } : null); // 量出来不合理（工具栏被横向滑走）就照默认排
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(rail);
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [narrow]);
   useEffect(() => {
     if (!adjustOpen) return;
     const close = (e: PointerEvent) => {
@@ -1813,7 +1834,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
       <div className="float-bar right" data-guide="view">
         {/* 回看新手引导：和网格按钮同一组、同一个样子 */}
         <button className="float-btn guide-btn" onClick={() => setGuideRun(n => n + 1)} title="使用引导" aria-label="使用引导">{ICON.help}</button>
-        <button className="float-btn finished-btn" onClick={() => setShowFinished(v => !v)} aria-pressed={showFinished} title="成品预览：拼好、熨平后的样子" aria-label="成品预览">{ICON.finished}</button>
+        <button className="float-btn finished-btn" data-guide="finished" onClick={() => setShowFinished(v => !v)} aria-pressed={showFinished} title="成品预览：拼好、熨平后的样子" aria-label="成品预览">{ICON.finished}</button>
         <button className="float-btn" onClick={() => setGridView(g => GRID_NEXT[g])} title={`${GRID_LABEL[gridView]}（点一下切换）`} aria-label={GRID_LABEL[gridView]}>
           {ICON[({ all: 'gridAll', major: 'gridMajor', none: 'gridNone', preview: 'gridPreview' } as const)[gridView]]}
         </button>
@@ -1841,7 +1862,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
 
       </div>
 
-      <aside className="bead-list" aria-label="色号清单" data-guide="beads">
+      <aside className="bead-list" ref={beadListRef} aria-label="色号清单" data-guide="beads" style={sideCol ? ({ '--side-w': `${sideCol.w}px`, '--side-pad-r': `${sideCol.padR}px` } as CSSProperties) : undefined}>
         {narrow && <ScrollBar target={stripRef} axis="x" deps={[legend.length]} />}
         <div className="bead-list-head">
           <span className="kicker">色号清单</span>

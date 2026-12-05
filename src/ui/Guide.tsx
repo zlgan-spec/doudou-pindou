@@ -1,9 +1,9 @@
-// 新手引导：第一次进编辑器时，别处变暗、只亮一块，一个分区一句话：右上角文件操作 → 色号清单 → 工具栏 → 右下角看图。看过（或跳过）一次就不再自动出现，点顶栏的「?」重看
+// 新手引导：第一次进编辑器时，别处变暗、只亮一块，一个分区一句话：右上角文件操作 → 色号清单 → 工具栏 → 成品预览（眼睛）→ 右下角看图。看过（或跳过）一次就不再自动出现，点顶栏的「?」重看
 import { platform } from '@platform';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-const KEY = 'doudou-guide-v1';
+const KEY = 'doudou-guide-v2'; // v2（2026-12-05）：加了成品预览这一步，看过旧引导的人再看一次
 const PAD = 6; // 亮出来的框比目标大一圈
 const GAP = 12; // 说明卡离亮框的距离
 const CARD_H = 172; // 说明卡大概多高（两行字），放上下时按它留位置
@@ -13,7 +13,8 @@ const STEPS: Array<{ target: string; text: string }> = [
   { target: 'file', text: `为图纸命名、收藏 / 换图 / ${platform.copy.exportLabel}` },
   { target: 'beads', text: '点颜色只看这一色，再点一下取消；长按颜色可替换或删除' },
   { target: 'tools', text: '图纸具体的修改功能，可进行 DIY 绘制' },
-  { target: 'view', text: '双指放大缩小、拖动图纸；点网格按钮切换视图，点眼睛看拼好、熨平后的成品，点 ? 再看一遍引导' },
+  { target: 'finished', text: '成品预览：点眼睛，看这张图纸拼好、熨平后的样子；再点一下回到图纸' },
+  { target: 'view', text: '双指放大缩小、拖动图纸；点网格按钮切换视图，点 ? 再看一遍引导' },
 ];
 
 /** 同一步的几个元素合成一个框；不在同一行的（手机上名字在图纸上方、按钮在底部）只取和最后一个同一行的 */

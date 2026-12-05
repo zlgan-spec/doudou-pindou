@@ -1099,17 +1099,21 @@ a { color: inherit; }
   .page-make .bead-list li { display: block; flex: none; padding: 0; border-radius: var(--radius-s); background: none; }
   .page-make .bead-list li.on { background: var(--fill); }
   .page-make .bead-list li.on .bead-swatch { box-shadow: var(--ring-selected); }
-  .page-make .bead-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 48px; padding: 6px 0; }
-  .page-make .bead-swatch { width: 26px; height: 26px; }
+  /* 色块条和上面工具栏同一个格式（2026-12-05 定）：每格和工具按钮差不多宽，色块和工具栏右边当前颜色一样大、一样的样子 */
+  .page-make .bead-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 40px; padding: 6px 0; }
+  .page-make .bead-swatch, .page-make .tool-rail .rail-color i { width: 22px; height: 22px; border: 1px solid rgba(0, 0, 0, 0.1); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08); /* 特例：豆子色块的立体边，两处一样 */ }
+  .page-make .tool-rail .rail-color.idle { opacity: 1; } /* 不在画笔、填充时色块不再变淡，和下面色块条一个样子；只是字变灰 */
+  .page-make .tool-rail .rail-color.idle span { color: var(--muted); }
   .page-make .bead-row b { font-size: var(--text-xs); }
   .page-make .bead-row .num { font-size: var(--text-xs); font-weight: 400; color: var(--muted); text-align: center; }
   /* 颜色数量、豆板尺寸：色块条右边两个小按钮，点开从底部升起 */
   .page-make .bead-merge { flex: none; gap: 4px; padding: 0; border: 0; }
   /* 两个按钮上下叠在色块条右边（2026-12-05 定），左边色块条能多放几个颜色 */
-  .page-make .bead-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 0; }
+  .page-make .bead-list { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w, auto); column-gap: 0; row-gap: 0; }
+  .page-make .bead-list ul { margin-right: 8px; }
   .page-make .bead-list ul { grid-column: 1; grid-row: 1 / span 2; }
   /* 和左边色卡同一个分量：不铺灰底、不用大圆角，字号字重和色号一样；一条很浅的竖线把色卡和设置分开；按下时才有浅灰底（2026-12-05 定） */
-  .page-make .bead-merge { grid-column: 2; padding-left: 8px; border-left: 1px solid var(--line); }
+  .page-make .bead-merge { grid-column: 2; padding: 0 var(--side-pad-r, 0px) 0 4px; border-left: 1px solid var(--line); }
   .page-make .bead-merge-head { justify-content: space-between; width: 100%; min-height: 36px; padding: 0 4px 0 8px; border-radius: var(--radius-xs); background: none; }
   .page-make .bead-merge-head:active, .page-make .bead-merge-head:hover { background: var(--fill); }
   .page-make .bead-merge:not(.open) .bead-merge-head b, .page-make .bead-merge:not(.open) .bead-merge-head b small { font-size: var(--text-xs); font-weight: 600; }
