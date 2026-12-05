@@ -2,7 +2,7 @@
 // 平台要求「由用户主动操作（点击等）触发」：所以图在打开「存到相册」预览时就画好，
 // 用户点按钮时 saveDataUrls 第一件事就是调平台接口，中间不等任何异步。
 // 结果用底部提示条说一句；失败时带上平台返回的原因，方便真机排查。
-// 全部存成功时提示条里带「发笔记」「关注作者」（能不能用由 spread.ts 判断）。
+// 全部存成功时提示条里带「发笔记」（能不能用由 spread.ts 判断）。
 import type { Note, NoteAction } from '../types';
 import { afterSaveActions } from './spread';
 

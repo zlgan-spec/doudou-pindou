@@ -35,7 +35,7 @@ export const platform: Platform = {
   arrowTabs: null,
   copy,
   async boot() {
-    // initSpread 要在 initStorage 之后（读「提过关注没有」）；它只查版本，不等网络
+    // initSpread 只看发笔记的方法在不在，不等网络
     const storageReady = initStorage(key => {
       if (key === 'bead-patterns-v1') showNote('收藏变更未保存。请先留在当前页面，存相册备份图纸。');
       if (key === 'bead-draft') showNote('草稿未保存。请先留在当前页面，存相册备份图纸。');

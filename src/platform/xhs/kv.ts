@@ -3,7 +3,7 @@
 // 平台单个 key 最大 1 MB：超过的值拆成几段存（key#0、key#1…），另存一个段数。
 // 平台接口不可用（低版本客户端、普通浏览器预览）时退回 localStorage，读写失败都当没存过。
 
-const KEYS = ['bead-theme', 'bead-draft', 'bead-copied-color', 'bead-patterns-v1', 'bead-list-collapsed', 'doudou-guide-v2', 'bead-ref-window-v2', 'doudou-follow-asked-v1'];
+const KEYS = ['bead-theme', 'bead-draft', 'bead-copied-color', 'bead-patterns-v1', 'bead-list-collapsed', 'doudou-guide-v2', 'bead-ref-window-v2'];
 const CHUNK = 400 * 1024; // 按字符切；中文 UTF-8 最多 3 字节一个，400K 字符不会超过 1 MB 太多，留余量取 400K
 const MIN_CLIENT = 9460;
 
@@ -24,7 +24,7 @@ function miniTool(): MiniTool | null {
   return (xhs && xhs.miniTool) || null;
 }
 
-/** 客户端 buildVersion（如 9462004 = 9.46.2 + 编译号 004），取不到是 0；spread.ts 也用它判版本 */
+/** 客户端 buildVersion（如 9462004 = 9.46.2 + 编译号 004），取不到是 0 */
 export async function buildVersion(): Promise<number> {
   const xhs = (window as unknown as XhsWindow).xhs;
   const sync = Number(xhs && xhs.launchOptions && xhs.launchOptions.miniToolEnv && xhs.launchOptions.miniToolEnv.buildVersion) || 0;
