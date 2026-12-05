@@ -247,7 +247,6 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
             </div>
           </>
         )}
-        {inFolder && folderSubs.length > 0 && <ScrollBar target={folderSubsRef} axis="x" gap={TOOL_GAP} deps={[openFolder?.id, folderSubs.length]} />}
         {inFolder && (
           <div className="folder-head">
             <button className="btn link" onClick={() => go(null)}>← 全部系列</button>
