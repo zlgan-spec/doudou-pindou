@@ -7,7 +7,7 @@ import { ScrollBar } from './ScrollBar';
 /**
  * 看图区：弹窗大小固定，图纸默认整张放进左边；按钮、双指、Ctrl+滚轮、双击都能缩放，放大后拖动看。
  * 缩放时以手指 / 鼠标所在位置为中心，连续缩放按最新值接着算（同做豆图）。
- * finished = 看成品：在图纸上面盖一层黑底，成品的每颗豆正好落在图纸对应的格子上，一条竖线从左往右扫过去揭开；
+ * finished = 看成品：在图纸上面盖一层浅灰底，成品的每颗豆正好落在图纸对应的格子上，一条竖线从左往右扫过去揭开；
  * 大小和位置跟着图纸走（缩放、拖动照常），不另开一张图（2026-12-05：单独一张图在手机小工具里会缩得很小）
  */
 export function SheetStage({ item, finished = false }: { item: { grid: Grid; name: string; mirrored: boolean }; finished?: boolean }) {
@@ -105,7 +105,7 @@ export function SheetStage({ item, finished = false }: { item: { grid: Grid; nam
   useEffect(() => {
     const c = finishedCanvas.current;
     if (!finished || !beadPx || !c) return;
-    const img = renderFinished(item.grid, beadPx, getComputedStyle(c).getPropertyValue('--stage-black').trim() || undefined);
+    const img = renderFinished(item.grid, beadPx);
     c.width = img.width;
     c.height = img.height;
     c.getContext('2d')!.putImageData(new ImageData(img.data as Uint8ClampedArray<ArrayBuffer>, img.width, img.height), 0, 0);

@@ -32,6 +32,9 @@ function lineCells([x0, y0]: [number, number], [x1, y1]: [number, number]): Arra
 }
 
 /** 原图对照：原图里出图的那块（按比例）对应图纸上的哪些格子 */
+/** 图纸名字最多几个字（中文英文都按一个算）。手机上名字框宽度固定，超出的部分显示省略号，点进去整行都给名字 */
+const NAME_MAX = 20;
+
 export interface Reference {
   url: string;
   crop: { x: number; y: number; w: number; h: number };
@@ -1477,6 +1480,19 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
     apply(mirrorGrid(doc.grid), !doc.mirrored);
   };
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
+  // 手机上名字框右边让出收藏 / 换图 / 存相册那几个按钮的宽度（按钮字数随渠道变，量出来，不写死）；
+  // 点进名字框时整行都给名字、按钮先藏起来，改完收回（同 iOS Safari 地址栏、各家 App 的标题栏）
+  const [actionsW, setActionsW] = useState(0);
+  const [titleEditing, setTitleEditing] = useState(false);
+  useEffect(() => {
+    if (!actionSlot) return;
+    const ro = new ResizeObserver(() => setActionsW(actionSlot.offsetWidth));
+    ro.observe(actionSlot);
+    return () => ro.disconnect();
+  }, [actionSlot]);
+  useEffect(() => {
+    actionSlot?.classList.toggle('title-editing', titleEditing);
+  }, [actionSlot, titleEditing]);
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
     setActionSlot(document.getElementById('page-actions'));
@@ -1555,7 +1571,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
             className="title-input"
             value={name}
             placeholder="未命名豆图"
-            maxLength={30}
+            maxLength={NAME_MAX}
             aria-label="图纸名字"
             title="点击改名"
             data-guide="file"
@@ -1570,12 +1586,16 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
       {/* 手机上顶栏放不下名字：在图纸上方单独一行，桌面不显示 */}
       {onRename && (
         <input
-          className="title-input mobile-title"
+          className={`title-input mobile-title ${titleEditing ? 'editing' : ''}`}
           data-guide="file"
           value={name}
           placeholder="未命名豆图（点这里起名）"
-          maxLength={30}
+          maxLength={NAME_MAX}
           aria-label="图纸名字"
+          enterKeyHint="done"
+          style={titleEditing || !actionsW ? undefined : { marginRight: actionsW + 8 }}
+          onFocus={() => setTitleEditing(true)}
+          onBlur={e => { setTitleEditing(false); e.currentTarget.scrollLeft = 0; }}
           onChange={e => onRename(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur(); }}
         />
@@ -1593,7 +1613,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
               {askName && (
                 <form className="name-pop" onSubmit={e => { e.preventDefault(); confirmStar(draftName); }}>
                   <p>给这张豆图起个名字</p>
-                  <input className="text-input" value={draftName} maxLength={30} placeholder="比如：猫咪头像" onChange={e => setDraftName(e.target.value)} autoFocus />
+                  <input className="text-input" value={draftName} maxLength={NAME_MAX} placeholder="比如：猫咪头像" onChange={e => setDraftName(e.target.value)} autoFocus />
                   <div className="name-pop-actions">
                     <button type="button" className="btn link small" onClick={() => confirmStar('')}>先不起名</button>
                     <button type="submit" className="btn primary pill small">收藏</button>

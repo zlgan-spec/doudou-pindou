@@ -4,7 +4,6 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --ink: #0a0a0a;
-  --stage-black: #0a0a0a; /* 看成品的底：和浅色主题按钮一样的黑，深色主题也不变 */
   --muted: #737373;
   --faint: #a3a3a3;
   --line: #e5e5e5;
@@ -737,8 +736,8 @@ a { color: inherit; }
 .viewer-step:hover { background: var(--fill); }
 /* 成品预览：整张放进看图区，竖线从左往右扫过去揭开 */
 .viewer-pad { position: relative; }
-.viewer-finished { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--stage-black); opacity: 0; } /* 黑底，成品的颜色更跳（2026-12-05 定）；盖住整个看图区，缩放拖动照常 */
-.viewer-finished canvas { position: absolute; display: block; border-radius: 0; box-shadow: none; } /* 不要图纸那圈描边 */
+.viewer-finished { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--fill); opacity: 0; } /* 浅灰底，成品自带米色底和投影（2026-12-05 试过黑底，不好看，改回浅色）；盖住整个看图区，缩放拖动照常 */
+.viewer-finished canvas { position: absolute; display: block; border-radius: var(--radius-s); box-shadow: none; } /* 圆角同原来的成品图，不要图纸那圈描边 */
 .viewer-finished.on { opacity: 1; -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); animation: finished-reveal 0.7s var(--ease-out) both; }
 .viewer-finished i { position: absolute; top: 0; bottom: 0; left: 100%; width: 2px; transform: translateX(-50%); background: var(--surface); box-shadow: var(--shadow-1); opacity: 0; }
 .viewer-finished.on i { animation: finished-line 0.7s var(--ease-out) both; }
@@ -1082,7 +1081,10 @@ a { color: inherit; }
   .page-make .float-zoom { display: none; } /* 双指缩放就够了 */
 
   /* 顶上一行：左边名字，右边收藏 / 换图 / 存相册（原来浮在底部，会盖住色号） */
-  .page-make .mobile-title { width: auto; margin: 0 206px 0 0; padding: 8px 10px; }
+  /* 右边让出按钮的宽度（Editor 量了写在 style 上，206px 只是量到之前的兜底）；名字长了显示省略号。点进去整行都给名字、按钮先藏起来 */
+  .page-make .mobile-title { position: sticky; top: calc(var(--top-inset, 0px) + var(--topbar-h, 59px) + 8px); z-index: 4; width: auto; margin: 0 206px 0 0; padding: 8px 10px; } /* 和右边挂在顶栏上的按钮一起吸顶：页面被拖动、回弹时不会只剩按钮 */
+  .page-make .mobile-title.editing { margin-right: 0; }
+  .app.page-make .page-actions.title-editing { visibility: hidden; }
   /* 挂在吸顶的顶栏上（absolute），不用 fixed：页面回弹、滚动时和顶栏、名字一起动，不会单独停在屏幕上 */
   .app.page-make .page-actions:not(:empty) { position: absolute; top: calc(100% + 9px); bottom: auto; left: auto; right: var(--gutter); transform: none; padding: 0; border: 0; background: none; box-shadow: none; gap: 6px; }
   .page-make .page-actions .theme-toggle { display: none; } /* 新手引导第一次进来自动出现 */
