@@ -249,20 +249,21 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
           <div className="folder-head">
             <button className="btn link" onClick={() => go(null)}>← 全部系列</button>
             <b>{openFolder.name}</b><small>{openFolder.items.length}</small>
+            {/* 能分组的系列（第五人格的求生者 / 监管者）：筛选跟在系列名右边，同一行一起固定在顶部，不另占一行 */}
+            {folderSubs.length > 0 && (
+              <div className="chips sub folder-subs" ref={folderSubsRef} role="tablist" aria-label="标签">
+                {/* 没有「全部」：默认就是全部，点一个只看这一组，再点一下取消；点另一个直接换过去（2026-12-05 Ruby 定） */}
+                {folderSubs.map(c => (
+                  <button key={c.name} role="tab" aria-selected={subOn === c.name} className={subOn === c.name ? 'on' : ''} onClick={() => setSub(subOn === c.name ? null : c.name)}>
+                    {c.name}<small>{c.n}</small>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {folderSubs.length > 0 && (
-        <div className="chips sub folder-subs" ref={folderSubsRef} role="tablist" aria-label="标签">
-          <button role="tab" aria-selected={!subOn} className={!subOn ? 'on' : ''} onClick={() => setSub(null)}>{ALL}<small>{openFolder?.items.length}</small></button>
-          {folderSubs.map(c => (
-            <button key={c.name} role="tab" aria-selected={subOn === c.name} className={subOn === c.name ? 'on' : ''} onClick={() => setSub(c.name)}>
-              {c.name}<small>{c.n}</small>
-            </button>
-          ))}
-        </div>
-      )}
 
       {wall ? (
         <ul className="folder-grid">
