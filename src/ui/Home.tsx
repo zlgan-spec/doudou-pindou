@@ -6,6 +6,10 @@ import { HeroCrosshair } from './HeroCrosshair';
 import { DouWord } from './DouWord';
 import { isHeic } from './loadImage';
 import { Logo } from './Logo';
+import { HomeShowcase, type ShowcaseVariant } from './HomeShowcase';
+
+// 首页展示的版本：选定前只在本地开发时用 ?home=A|B|C|D 看（见 HomeShowcase）
+const SHOWCASE: ShowcaseVariant | null = import.meta.env.DEV ? (new URLSearchParams(window.location.search).get('home') as ShowcaseVariant | null) : null;
 
 interface Props {
   onFile: (file: File) => void;
@@ -19,8 +23,9 @@ export function Home({ onFile }: Props) {
   const depth = useRef(0); // 拖过子元素时 enter/leave 会成对多触发几次，数到 0 才算真的离开
 
   return (
+    <>
     <section
-      className={`frame-row hero-field ${dragging ? 'over' : ''}`}
+      className={`frame-row hero-field ${dragging ? 'over' : ''} ${SHOWCASE ? 'with-showcase' : ''}`}
       onDragEnter={e => { if (!hasFiles(e)) return; depth.current++; setDragging(true); }}
       onDragOver={e => { if (hasFiles(e)) e.preventDefault(); }}
       onDragLeave={() => { depth.current = Math.max(0, depth.current - 1); if (!depth.current) setDragging(false); }}
@@ -48,5 +53,7 @@ export function Home({ onFile }: Props) {
         )}
       </div>
     </section>
+    {SHOWCASE && <div className="frame-row"><HomeShowcase variant={SHOWCASE} /></div>}
+    </>
   );
 }

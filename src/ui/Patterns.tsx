@@ -152,7 +152,7 @@ function Library({ onOpen }: { onOpen: Props['onOpen'] }) {
 /** 裁掉四周的空格，只留有豆子的那块（卡片缩略图用；豆板大小在大图里看） */
 // 图纸库的缩略图画一次就记住，再进图纸库不用重画
 const thumbs = new Map<string, string>();
-function libraryThumb(id: string, grid: Grid): string {
+export function libraryThumb(id: string, grid: Grid): string {
   let t = thumbs.get(id);
   if (!t) thumbs.set(id, (t = makeThumb(cropToContent(grid))));
   return t;

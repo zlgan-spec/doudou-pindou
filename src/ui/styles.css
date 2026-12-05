@@ -263,6 +263,43 @@ a { color: inherit; }
 .hero-split { display: grid; grid-template-columns: 1fr 1fr; min-height: min(640px, calc(100vh - 160px)); }
 .hero-copy { display: flex; flex-direction: column; justify-content: center; gap: 36px; padding: 64px var(--content-gutter); }
 .hero-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+/* 首页热门图纸（HomeShowcase 四个版本，选定后删掉没选的） */
+.hero-field.with-showcase { min-height: 0; }
+.hero-field.with-showcase .hero-center { padding-bottom: 32px; }
+.showcase { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0 var(--content-gutter) 56px; }
+.showcase img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; image-rendering: pixelated; }
+.sc-a-img, .sc-b-item, .sc-c-tile, .sc-d-img { overflow: hidden; } /* 方框定高，竖长的图（Zisiga）也缩在框里 */
+.sc-title { margin: 0; font-size: var(--text-m); font-weight: 600; color: var(--muted); letter-spacing: 0.04em; }
+.sc-more { font-size: var(--text-m); }
+.sc-a-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 720px; }
+.sc-a-card { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; }
+.sc-a-img { display: grid; width: 100%; aspect-ratio: 1; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); transition: transform 0.2s var(--ease); }
+.sc-a-card:hover .sc-a-img { transform: translateY(-4px); }
+.sc-a-card b { font-size: var(--text-m); font-weight: 600; }
+.sc-b { width: 100%; overflow: hidden; }
+.sc-b-track { display: flex; gap: 12px; width: max-content; animation: sc-scroll 60s linear infinite; }
+.sc-b:hover .sc-b-track { animation-play-state: paused; }
+.sc-b-item { display: grid; width: 120px; height: 120px; padding: 8px; flex: none; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+@keyframes sc-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .sc-b-track { animation: none; } }
+.sc-c-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 560px; }
+.sc-c-tile { display: grid; aspect-ratio: 1; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); transition: transform 0.2s var(--ease); }
+.sc-c-tile:hover { transform: translateY(-4px); }
+.sc-d-main { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
+.sc-d-img { display: grid; width: min(280px, 70vw); aspect-ratio: 1; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); animation: enter-up 0.5s var(--ease-out) both; }
+.sc-d-cap { display: flex; align-items: baseline; gap: 8px; }
+.sc-d-cap b { font-size: var(--text-l); font-weight: 600; }
+.sc-d-cap small { font-size: var(--text-s); color: var(--muted); }
+.sc-d-dots { display: flex; gap: 8px; }
+.sc-d-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--line); }
+.sc-d-dots button.on { width: 20px; background: var(--ink); }
+@media (max-width: 720px) {
+  .sc-a-row { gap: 10px; }
+  .sc-a-img { padding: 8px; }
+  .sc-c-grid { gap: 8px; }
+  .sc-b-item { width: 96px; height: 96px; }
+}
+
 .hero-board-cell { border-left: 1px solid var(--line); padding: var(--content-gutter); display: flex; }
 .hero-board-cell .pegboard { flex: 1; }
 
