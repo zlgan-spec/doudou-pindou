@@ -5,8 +5,11 @@ import { useCallback, useEffect, useState, type RefObject } from 'react';
 
 type Bar = { left: number; top: number; w: number; h: number; len: number; thumb: number; pos: number; padA: number; padB: number };
 
-/** inside：横条画在滚动区域里面的底边（图纸放大后）；默认画在区域下方。竖条总在里面的右边 */
-export function ScrollBar({ target, axis, inside = false, deps = [] }: { target: RefObject<HTMLElement | null>; axis: 'x' | 'y'; inside?: boolean; deps?: unknown[] }) {
+/** 图纸库、色卡库顶部一排控件的统一间距，和 styles.css 的 --search-gap 一样 */
+export const TOOL_GAP = 7;
+
+/** inside：横条画在滚动区域里面的底边（图纸放大后）；默认画在区域下方，离区域 gap 像素（图纸库、色卡库的标签行用统一间距 --search-gap）。竖条总在里面的右边 */
+export function ScrollBar({ target, axis, inside = false, gap = 2, deps = [] }: { target: RefObject<HTMLElement | null>; axis: 'x' | 'y'; inside?: boolean; gap?: number; deps?: unknown[] }) {
   const [bar, setBar] = useState<Bar | null>(null);
   const measure = useCallback(() => {
     const el = target.current;
@@ -50,7 +53,7 @@ export function ScrollBar({ target, axis, inside = false, deps = [] }: { target:
   // 轨道两头至少让 6px，不贴着圆角
   const a = Math.max(6, bar.padA), b = Math.max(6, bar.padB);
   const style = axis === 'x'
-    ? { left: bar.left + a, top: bar.top + bar.h + (inside ? -7 : 2), width: bar.len - a - b }
+    ? { left: bar.left + a, top: bar.top + bar.h + (inside ? -7 : gap), width: bar.len - a - b }
     : { left: bar.left + bar.w - 6, top: bar.top + a, height: bar.len - a - b };
   const thumb = axis === 'x'
     ? { width: `${bar.thumb * 100}%`, left: `${bar.pos * (1 - bar.thumb) * 100}%` }

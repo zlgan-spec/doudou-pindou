@@ -57,7 +57,8 @@
   --mono: var(--sans);
   --gutter: 32px; /* 页边距：顶栏、页脚、做豆图工作区离左右外框的距离（标志在每页同一个位置） */
   --content-gutter: clamp(32px, 5.5vw, 88px); /* 内容页（首页、图纸库、色卡库、条款）正文往里收一些，大屏不贴边 */
-  --search-gap: 14px; /* 工具页搜索框到上方分隔线、到下方标签的距离，所有搜索框共用 */
+  --sbar-size: 3px; /* 自制滚动条的粗细 */
+  --search-gap: 7px; /* 图纸库、色卡库顶部的统一间距：导航线→搜索框→标签→滚动条→内容，每段都是它（ScrollBar.tsx 的 TOOL_GAP 同值）。2026-12-05 Ruby 定为原来标签到搜索框距离（14px）的一半 */
   --frame: 1480px; /* 所有页面同一个宽度：顶栏跟着它，切页时左上角标志不会挪位置 */
   color-scheme: light;
   font-family: var(--sans);
@@ -577,7 +578,7 @@ a { color: inherit; }
 }
 .folder:active { transform: scale(0.98); }
 .folder-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-.color-tools + .folder-head { margin-top: -18px; } /* 系列页：分类行 → 标题 → 小分类 → 卡片，三段都和卡片间距一样 10px */
+.color-tools + .folder-head { margin-top: 0; } /* 系列页：滚动条下面隔一个统一间距接标题 */
 .folder-head .btn.link { min-height: 0; padding: 6px 8px 6px 0; margin: -6px 0; font-size: var(--text-l); color: var(--muted); } /* 点击区上下各留 6px，但不把这一行撑高 */
 .folder-head b { font-size: var(--title-s); }
 .folder-head small { font-size: var(--text-m); color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -636,8 +637,9 @@ a { color: inherit; }
 .viewer-facts dd { margin: 0; text-align: right; }
 .viewer-facts .seg { margin: -6px 0; } /* 尺寸滑块比文字高，不把这一行撑得比别的行高 */
 .viewer-facts a { color: var(--ink); text-underline-offset: 3px; }
-.viewer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.viewer-actions .btn.primary { flex: 1 1 100%; padding: 12px; }
+.viewer-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; } /* 三个按钮一行：收藏、拿去改、存相册（黑色、占剩下的宽度） */
+.viewer-actions .btn { flex: none; }
+.viewer-actions .btn.primary { flex: 1 1 auto; padding: 12px; }
 
 .res-section { display: flex; flex-direction: column; gap: 14px; max-width: 840px; }
 .res-section h2 { margin: 0; font-size: var(--title-m); font-weight: 500; letter-spacing: -0.02em; }
@@ -654,7 +656,12 @@ a { color: inherit; }
 .prompt-list pre { white-space: pre-wrap; font: inherit; font-size: var(--text-m); line-height: 1.8; margin: 14px 0 0; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); user-select: all; }
 
 /* ---------- 色卡库 ---------- */
-.color-tools { display: flex; flex-direction: column; gap: var(--search-gap); margin-bottom: 28px; }
+.color-tools { display: flex; flex-direction: column; gap: var(--search-gap); margin-bottom: calc(var(--search-gap) * 2 + var(--sbar-size)); } /* 下面留出：间距 + 滚动条 + 间距 */
+.color-tools .search, .color-tools .size-pick { height: var(--control-s); } /* 和下面一排标签一样高 */
+.color-tools .search { padding: 0 14px; gap: 8px; }
+.color-tools .search input { font-size: var(--text-m); }
+.color-tools .size-pick { padding: 0 36px 0 14px; background-position: right 14px center; font-size: var(--text-m); }
+.color-tools .chips button { min-height: var(--control-s); align-items: center; }
 .search { display: flex; align-items: center; gap: 10px; height: var(--control-l); padding: 0 20px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); transition: border-color 0.15s, box-shadow 0.15s; }
 .search:focus-within { border-color: var(--ink); box-shadow: var(--ring-focus); }
 .search svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
@@ -956,6 +963,7 @@ a { color: inherit; }
   .page-make .page-actions .icon-only { width: 36px; padding: 0; }
   .page-make .page-actions .btn-icon:not(.primary) { width: 36px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
   .page-make .page-actions .btn-icon:not(.primary) svg { width: 18px; height: 18px; }
+  .page-make .page-actions .btn-icon.swap { width: auto; padding: 0 12px; gap: 4px; font-size: var(--text-s); } /* 「换图」带字：手机上也一眼看得出能换一张图重新生成 */
   .page-make .page-actions .btn.primary { padding: 0 14px; }
   .page-make .name-pop { position: absolute; top: calc(100% + 8px); bottom: auto; left: auto; right: 0; width: 260px; }
   .page-make .toast { top: auto; bottom: 150px; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
@@ -979,6 +987,7 @@ a { color: inherit; }
   .page-make .bead-merge + .bead-merge { margin-left: -2px; }
   .page-make .bead-merge-head { justify-content: center; min-height: var(--control-s); padding: 0 10px; border-radius: var(--radius-s); background: var(--fill); }
   .page-make .bead-merge-head span, .page-make .bead-merge-head .caret { display: none; }
+  .page-make .bead-merge-head.size-head span { display: inline-block; margin-right: 4px; color: var(--muted); } /* 「换尺寸 78×78」：手机上也写出能换尺寸 */
   .page-make .bead-merge-head b { margin: 0; }
   .page-make .bead-merge.open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 10px; padding: 14px var(--gutter) 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; background: var(--surface); box-shadow: var(--shadow-up); max-height: 70vh; overflow: auto; }
   .page-make .bead-merge.open .bead-merge-head { justify-content: flex-start; background: none; padding: 0; }
@@ -1047,8 +1056,8 @@ a { color: inherit; }
 
 /* 统一的细滚动条（ScrollBar 组件）：横竖同一个样子，3px、圆角、浅灰轨道、深灰滑块 */
 .sbar { position: absolute; z-index: 3; border-radius: var(--radius-2xs); background: var(--line); pointer-events: none; }
-.sbar-x { height: 3px; }
-.sbar-y { width: 3px; }
+.sbar-x { height: var(--sbar-size); }
+.sbar-y { width: var(--sbar-size); }
 .sbar i { position: absolute; border-radius: var(--radius-2xs); background: var(--muted); }
 .sbar-x i { top: 0; bottom: 0; }
 .sbar-y i { left: 0; right: 0; }

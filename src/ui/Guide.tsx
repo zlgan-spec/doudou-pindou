@@ -10,7 +10,7 @@ const CARD_H = 172; // 说明卡大概多高（两行字），放上下时按它
 
 // 目标用 data-guide 标在元素上（Editor 里），改布局不用改这里；同名的几个元素合成一块亮
 const STEPS: Array<{ target: string; text: string }> = [
-  { target: 'file', text: `为图纸命名、收藏 / 导入 / ${platform.copy.exportLabel}` },
+  { target: 'file', text: `为图纸命名、收藏 / 换图 / ${platform.copy.exportLabel}` },
   { target: 'beads', text: '点颜色只看这一色，再点一下取消；长按颜色可替换或删除' },
   { target: 'tools', text: '图纸具体的修改功能，可进行 DIY 绘制' },
   { target: 'view', text: '双指放大缩小、拖动图纸；点网格按钮切换视图，点 ? 再看一遍引导' },

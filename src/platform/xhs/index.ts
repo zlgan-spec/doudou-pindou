@@ -7,7 +7,7 @@ import { generatePattern, generateRich, type PatternInput, type PatternOptions }
 import { sheetLayout } from '../../render/sheet';
 import type { Platform } from '../types';
 import libraryData from 'virtual:library-data';
-import { onAlbumNote, showNote } from './album';
+import { onAlbumNote, saveDataUrls, showNote } from './album';
 import { markFlexGap } from './compat';
 import { copy } from './copy';
 import { ExportHost, openExport } from './ExportSheet';
@@ -59,6 +59,7 @@ export const platform: Platform = {
     const L = sheetLayout(grid);
     return Math.min(2, 2400 / Math.max(L.width, L.height));
   },
+  quickSave: urls => saveDataUrls(urls),
   exportSheet(req) {
     openExport(req);
     return Promise.resolve();

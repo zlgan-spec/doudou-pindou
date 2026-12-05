@@ -66,6 +66,8 @@ export interface Copy {
   sheetExportLabel: string;
   /** 大图旁的一句说明 */
   viewerHint: string;
+  /** 大图下面的小字，这张图纸有几个尺寸时用（提醒先选尺寸再存） */
+  viewerHintSizes: (n: number) => string;
   /** 我的收藏底部的一句说明 */
   mineNote: string;
   /** 色卡库：点色卡之后的提示和说明 */
@@ -76,6 +78,10 @@ export interface Copy {
   removeBgHint: string;
   /** 抠图没认出主体 */
   cutoutFailed: string;
+  /** 这里抠不了复杂背景（小工具没有模型；像素画不跑模型） */
+  cutoutUnsupported: string;
+  /** 抠图模型下载、加载出错或超时：已保留背景，提示可以重试 */
+  cutoutError: string;
   /** 抠图模型加载中（没有模型的渠道用不到） */
   cutoutLoading: string;
   /** 用户协议：版本、更新日期、开头两段、各节 */
@@ -119,6 +125,11 @@ export interface Platform {
   exportScale(grid: Grid): number;
   /** 保存图纸：网站版直接下载，小工具版先预览再存相册。返回的 Promise 结束表示这边的事做完了 */
   exportSheet(req: ExportRequest): Promise<void>;
+  /**
+   * 一键存相册（小工具版）：图已经画好，点按钮时直接存，不再弹预览。
+   * 平台要求由点击直接触发，所以必须在点击事件里同步调用。结果用提示条告诉用户。没有的渠道是 null，走 exportSheet
+   */
+  quickSave: ((urls: string[]) => Promise<number>) | null;
   /** 订阅平台操作的结果提示 */
   onNote(fn: (note: Note) => void): () => void;
   /** 要挂在 App 里的渠道组件（小工具版：存相册预览弹窗）；没有就不挂 */

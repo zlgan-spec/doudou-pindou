@@ -77,9 +77,9 @@ export function Mine({ onOpen }: Props) {
             if (!e) return null;
             return (
               <>
-                <SheetExportButton onExport={() => downloadSheet(e)} />
-                <button className="btn pill" onClick={() => { close(); onOpen(e); }}>接着改</button>
                 <button className="btn link" onClick={() => unstar(e, close)}>取消收藏</button>
+                <button className="btn pill" onClick={() => { close(); onOpen(e); }}>接着改</button>
+                <SheetExportButton onExport={() => downloadSheet(e)} sheet={e} />
               </>
             );
           }}

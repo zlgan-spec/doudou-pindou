@@ -1,6 +1,6 @@
 // 色卡库：MARD 221 色全部色号。按系列看、搜色号或 Hex 色值，点一下选中色号，回到做豆图画笔就用它。
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollBar } from './ScrollBar';
+import { ScrollBar, TOOL_GAP } from './ScrollBar';
 import { platform } from '@platform';
 import { rgbToLab, textColorOn } from '../core/color';
 import { matchDistance, PALETTE, type BeadColor } from '../core/palette';
@@ -88,7 +88,7 @@ export function Colors() {
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="搜色号或 Hex，如 A1、#FF6B6B" maxLength={8} aria-label="搜索色号或 Hex 色值" />
           {hexRgb && <span className="search-chip" style={{ background: `rgb(${hexRgb.join(',')})` }} />}
         </label>
-        <ScrollBar target={chipsRef} axis="x" />
+        <ScrollBar target={chipsRef} axis="x" gap={TOOL_GAP} />
         <div className="chips" ref={chipsRef} role="tablist" aria-label="系列">
           {['全部', ...SERIES].map(sr => {
             const n = sr === '全部' ? PALETTE.length : PALETTE.filter(c => c.code.replace(/\d+$/, '') === sr).length;

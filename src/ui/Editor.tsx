@@ -103,7 +103,7 @@ interface Props {
   onRename?: (name: string) => void;
   /** 图纸名字，存进导出的 PNG，拖回来时还原 */
   name?: string;
-  /** 「导入」：换一张图，或导入存过的图纸 PNG */
+  /** 「换图」：换一张图重新生成，或导入存过的图纸 PNG */
   onImport?: () => void;
   /** 上传图片的抠图开关；卡片层由文档独立处理，不重新生成 */
   removeBg?: boolean;
@@ -1505,7 +1505,7 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
               )}
             </div>
           )}
-          {onImport && <button className="btn soft pill btn-icon" onClick={onImport} title="换一张图，或导入存过的图纸 PNG" data-guide="file">{ICON.import}导入</button>}
+          {onImport && <button className="btn soft pill btn-icon swap" onClick={onImport} title="换一张图重新生成，或导入存过的图纸 PNG" data-guide="file">{ICON.import}换图</button>}
           <button className={`btn primary pill btn-icon ${exporting ? 'busy' : ''}`} onClick={save} disabled={exporting} title={platform.copy.exportTitle} data-guide="file">{ICON.export}{exporting ? platform.copy.exportingLabel : platform.copy.exportLabel}</button>
           {/* 重看新手引导：和深浅色切换同一个圆形按钮 */}
           <button className="theme-toggle" onClick={() => setGuideRun(n => n + 1)} aria-label="使用引导" title="使用引导">{ICON.help}</button>
@@ -1805,8 +1805,8 @@ export function Editor({ history, onHistory, style, fullBoard, starred = false, 
         )}
         {/* 豆板尺寸：和颜色数量一样平时一行，点开换。有原图按新尺寸重新生成；没有原图就把图案原样换到别的豆板上 */}
         <div className={`bead-merge ${sizeOpen ? 'open' : ''}`}>
-          <button className="bead-merge-head" onClick={() => setSizeOpen(o => !o)} aria-expanded={sizeOpen}>
-            <span>豆板尺寸</span>
+          <button className="bead-merge-head size-head" onClick={() => setSizeOpen(o => !o)} aria-expanded={sizeOpen}>
+            <span>{sizing ? '换尺寸' : '豆板尺寸'}</span>
             <b>{boardShort}</b>
             <i className="caret" aria-hidden />
           </button>

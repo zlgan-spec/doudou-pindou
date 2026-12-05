@@ -51,11 +51,25 @@ function generate(input: PatternInput, options: PatternOptions, rich: boolean): 
 // 抠图模型（U²-Netp，onnxruntime-web）在另一个 Worker 里跑
 let cutWorker: Worker | null = null;
 let cutId = 0;
+// 第一次要下载约 10MB 的模型，慢网络也给够时间；超过就当失败，换一个新的 Worker，下次重试从头来
+const CUTOUT_TIMEOUT_MS = 90_000;
 function cutoutModel(image: RgbaImage, onLoading: () => void): Promise<Float32Array> {
   cutWorker ??= new Worker(new URL('../../workers/cutout.worker.ts', import.meta.url), { type: 'module' });
   const id = ++cutId;
   const w = cutWorker;
   return new Promise((resolve, reject) => {
+    let timer = 0;
+    const finish = (error: Error | null, mask?: Float32Array) => {
+      window.clearTimeout(timer);
+      w.removeEventListener('message', onMessage);
+      w.removeEventListener('error', onCrash);
+      w.removeEventListener('messageerror', onCrash);
+      if (error) {
+        // Worker 崩了或卡住：扔掉它，下次用新的（模型加载状态也一起清掉）
+        if (cutWorker === w) { w.terminate(); cutWorker = null; }
+        reject(error);
+      } else resolve(mask!);
+    };
     const onMessage = (event: MessageEvent) => {
       const msg = event.data;
       if (msg.id !== id) return;
@@ -63,11 +77,14 @@ function cutoutModel(image: RgbaImage, onLoading: () => void): Promise<Float32Ar
         if (msg.phase === 'loading') onLoading();
         return;
       }
-      w.removeEventListener('message', onMessage);
-      if (msg.type === 'result') resolve(new Float32Array(msg.mask));
-      else reject(new Error(msg.message));
+      if (msg.type === 'result') finish(null, new Float32Array(msg.mask));
+      else finish(new Error(msg.message));
     };
+    const onCrash = () => finish(new Error('抠图线程出错'));
     w.addEventListener('message', onMessage);
+    w.addEventListener('error', onCrash);
+    w.addEventListener('messageerror', onCrash);
+    timer = window.setTimeout(() => finish(new Error('抠图超时')), CUTOUT_TIMEOUT_MS);
     const pixels = image.data.slice().buffer;
     w.postMessage({ id, width: image.width, height: image.height, pixels, base: import.meta.env.BASE_URL }, [pixels]);
   });
@@ -120,6 +137,7 @@ export const platform: Platform = {
     const out = await heic2any({ blob: file, toType: 'image/png' });
     return Array.isArray(out) ? out[0] : out;
   },
+  quickSave: null,
   cutoutModel,
   warmUp,
   generate,

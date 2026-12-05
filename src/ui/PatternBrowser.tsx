@@ -2,13 +2,14 @@
 // 图纸库：顶上一排按系列筛；「全部」里同一个系列的图纸放在一起、每个系列另起一行，卡片只放图。
 import type { CardLayer } from '../core/cardLayer';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ScrollBar } from './ScrollBar';
+import { ScrollBar, TOOL_GAP } from './ScrollBar';
 import { SIZES, boardLabel, type SizeId, type StyleId } from '../core/config';
 import { beadCount, legendOf, type Grid } from '../core/grid';
 import { renderSheet } from '../render/sheet';
 import { SheetStage } from './SheetStage';
 import { DETAIL_TAGS, buildFilters, nameInSeries, patternSizeLabels, primaryCategory, sizeOf } from './library';
 import { platform } from '@platform';
+import type { ExportImage } from '../platform/types';
 import { setToastHost } from './NoteToast';
 import { embedPatternDataUrl, sheetFileName } from './pngData';
 
@@ -45,28 +46,48 @@ function sizeLabel(grid: Grid): string | null {
   return s ? SIZES[s].label : null;
 }
 
-/** 保存整张图纸（网站版下载、小工具版存相册），PNG 里带着格子表格，拿回做豆图能接着改 */
-export function downloadSheet(p: { name: string; grid: Grid; mirrored: boolean; size?: SizeId; style?: StyleId; fullBoard?: boolean; cardLayer?: CardLayer }): Promise<void> {
-  return platform.exportSheet({
-    title: p.name,
-    fileName: sheetFileName(p.name, p.mirrored),
-    build: codes => [{
-      name: sheetFileName(p.name, p.mirrored),
-      url: embedPatternDataUrl(
-        renderSheet(p.grid, { mirrored: p.mirrored, scale: platform.exportScale(p.grid), title: p.name, codes }).toDataURL('image/png'),
-        { name: p.name, size: p.size ?? sizeOf(p.grid) ?? 'small', style: p.style ?? 'sticker', fullBoard: p.fullBoard ?? false, mirrored: p.mirrored, grid: p.grid, cardLayer: p.cardLayer },
-      ),
-    }],
-  });
+type SheetSource = { name: string; grid: Grid; mirrored: boolean; size?: SizeId; style?: StyleId; fullBoard?: boolean; cardLayer?: CardLayer };
+
+/** 画要保存的图纸 PNG（带格子表格，拿回做豆图能接着改） */
+function sheetImages(p: SheetSource, codes: boolean): ExportImage[] {
+  return [{
+    name: sheetFileName(p.name, p.mirrored),
+    url: embedPatternDataUrl(
+      renderSheet(p.grid, { mirrored: p.mirrored, scale: platform.exportScale(p.grid), title: p.name, codes }).toDataURL('image/png'),
+      { name: p.name, size: p.size ?? sizeOf(p.grid) ?? 'small', style: p.style ?? 'sticker', fullBoard: p.fullBoard ?? false, mirrored: p.mirrored, grid: p.grid, cardLayer: p.cardLayer },
+    ),
+  }];
 }
 
-/** 大图旁的「下载图纸 / 存相册」按钮：网站版画图要一两秒，这期间转圈、点不了，免得连点下好几份 */
-export function SheetExportButton({ onExport }: { onExport: () => Promise<void> }) {
+/** 保存整张图纸（网站版下载、小工具版存相册），PNG 里带着格子表格，拿回做豆图能接着改 */
+export function downloadSheet(p: SheetSource): Promise<void> {
+  return platform.exportSheet({ title: p.name, fileName: sheetFileName(p.name, p.mirrored), build: codes => sheetImages(p, codes) });
+}
+
+/**
+ * 大图旁的「下载图纸 / 存相册」按钮：在干活时转圈、点不了，免得连点下好几份。
+ * 小工具版传 sheet：打开大图（或换尺寸）后先在空闲时把图画好，点一下直接存相册，不再弹预览；存完底部提示「已保存到相册」。
+ * 平台要求存相册由点击直接触发，所以图没画好时就在这次点击里当场画（会卡一下），不等异步
+ */
+export function SheetExportButton({ onExport, sheet }: { onExport: () => Promise<void>; sheet?: SheetSource }) {
   const [busy, setBusy] = useState(false);
+  const quick = platform.quickSave && sheet ? platform.quickSave : null;
+  const ready = useRef<{ for: SheetSource; urls: string[] } | null>(null);
+  useEffect(() => {
+    if (!quick || !sheet) return;
+    const t = window.setTimeout(() => { ready.current = { for: sheet, urls: sheetImages(sheet, true).map(i => i.url) }; }, 120); // 等大图先画出来
+    return () => window.clearTimeout(t);
+  }, [quick, sheet?.grid]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = () => {
     if (busy) return;
-    setBusy(true);
     const done = () => setBusy(false);
+    if (quick && sheet) {
+      const urls = ready.current?.for.grid === sheet.grid ? ready.current.urls : sheetImages(sheet, true).map(i => i.url);
+      setBusy(true);
+      quick(urls).then(done, done); // 同步发出：第一个平台接口在这次点击里调用
+      return;
+    }
+    setBusy(true);
     onExport().then(done, done); // 不用 finally：Chrome 61（小工具老安卓）没有
   };
   return (
@@ -201,7 +222,7 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
         </div>
         {filters.cats.length > 1 && (
           <>
-            <ScrollBar target={catsRef} axis="x" deps={[filters.cats.length]} />
+            <ScrollBar target={catsRef} axis="x" gap={TOOL_GAP} deps={[filters.cats.length]} />
             <div className="chips" ref={catsRef} role="tablist" aria-label="大类">
               <button role="tab" aria-selected={!cat} className={!cat ? 'on' : ''} onClick={() => pickCat(null)}>{ALL}<small>{items.length}</small></button>
               {filters.cats.map(c => (
@@ -214,7 +235,7 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks 
         )}
         {!library && filters.subs.length > 0 && (
           <>
-            <ScrollBar target={subsRef} axis="x" deps={[filters.subs.length, cat]} />
+            <ScrollBar target={subsRef} axis="x" gap={TOOL_GAP} deps={[filters.subs.length, cat]} />
             <div className="chips sub" ref={subsRef} role="tablist" aria-label="标签">
               {filters.subs.map(c => (
                 <button key={c.name} role="tab" aria-selected={sub === c.name} className={sub === c.name ? 'on' : ''} onClick={() => setSub(sub === c.name ? null : c.name)}>
@@ -383,7 +404,10 @@ function Viewer({ item: card, prefer, actions, onClose, onStep }: { item: Browse
           {item.credit && <div><dt>出处</dt><dd>{item.credit}</dd></div>}
         </dl>
         <div className="viewer-actions">{actions(item, () => dialog.current?.close())}</div>
-        <p className="fine">{platform.copy.viewerHint}</p>
+        {(() => {
+          const hint = card.sizes && card.sizes.length > 1 ? platform.copy.viewerHintSizes(card.sizes.length) : platform.copy.viewerHint;
+          return hint ? <p className="fine">{hint}</p> : null;
+        })()}
       </aside>
     </dialog>
   );

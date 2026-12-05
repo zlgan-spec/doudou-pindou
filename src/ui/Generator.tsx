@@ -1,5 +1,5 @@
 // 豆图生成：先选豆板尺寸 → 传图自动生成 → 调背景 → 编辑 → 导出。
-// 第一次打开是尺寸 + 上传区；传图后是图纸和色号清单，移除背景在工具栏的开关里。换图用「导入」。
+// 第一次打开是尺寸 + 上传区；传图后是图纸和色号清单，移除背景在工具栏的开关里。换图用顶上的「换图」，换尺寸用右下角的「换尺寸」。
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { MAX_CUSTOM_SIDE, SIZES, boardFor, tierFor, type SizeId, type StyleId } from '../core/config';
 import { startHistory, type History } from '../core/edit';
@@ -259,10 +259,15 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
           }
           if (id !== requestId.current) return;
           setSlowCut(false);
-          cut.current = { for: image, result };
+          // 加载出错、超时的不记住：关掉再打开「移除背景」会重新试；没认出主体、这里抠不了的记住，不白跑
+          cut.current = result.failure === 'error' ? null : { for: image, result };
+          if (result.failure === 'error') { mask = null; note = platform.copy.cutoutError; }
         }
-        mask = cut.current.result.mask;
-        if (cut.current.result.method === 'failed') note = platform.copy.cutoutFailed;
+        if (cut.current?.for === image) {
+          mask = cut.current.result.mask;
+          const f = cut.current.result.failure;
+          if (f) note = f === 'unsupported' ? platform.copy.cutoutUnsupported : platform.copy.cutoutFailed;
+        }
       }
       setProgress('正在生成图纸…');
       await new Promise(r => setTimeout(r, 0));

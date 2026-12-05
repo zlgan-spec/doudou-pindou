@@ -72,6 +72,7 @@ function Library({ onOpen }: { onOpen: Props['onOpen'] }) {
     const size = sizeOf(p.grid);
     return multi.has(p.id) && size ? { ...p, name: `${p.name} ${SIZES[size].label}` } : p;
   };
+  const sheetOf = (p: LibraryPattern) => ({ ...sized(p), size: sizeOf(p.grid) ?? undefined });
 
   // 「全部」的摆法（用户先按喜好找大类，再看一套套的系列）：
   // 0. 置顶的系列（index.json 里 pinned: true，放热门的）排最前；置顶的有几个时按 index.json 系列清单的先后
@@ -137,9 +138,9 @@ function Library({ onOpen }: { onOpen: Props['onOpen'] }) {
           const isStarred = starred.some(e => e.libId === p.id);
           return (
             <>
-              <SheetExportButton onExport={() => downloadSheet({ ...sized(p), size: sizeOf(p.grid) ?? undefined })} />
               <button className="btn pill" aria-pressed={isStarred} onClick={() => toggleStar(p)}>{isStarred ? '已收藏' : '收藏'}</button>
               <button className="btn pill" onClick={() => { close(); onOpen(toEntry(sized(p)), 'library'); }}>拿去改</button>
+              <SheetExportButton onExport={() => downloadSheet(sheetOf(p))} sheet={sheetOf(p)} />
             </>
           );
         }}

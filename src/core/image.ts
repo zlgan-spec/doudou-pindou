@@ -148,60 +148,71 @@ export function plainBackgroundMask(img: RgbaImage): Mask | null {
   return toMask(floodBackground(img, median, border), width, height);
 }
 
-/** 蒙版整理：二值化，只保留最大的一块主体，填上主体内部的小洞 */
-export function cleanMask(mask: Mask): Mask {
+// 蒙版整理的两个阈值（按整张图的面积算）：
+// 另一块主体至少有最大那块的 35%、又占全图 1% 以上才留（两只猫、两片嘴唇）；更小的是背景里的碎渣、截图里的界面条。
+// 最大那块本身不到全图 2% 时一块都不加：那是没认出主体，交给「没认出主体」处理
+const KEEP_SHARE_OF_MAIN = 0.35;
+const KEEP_SHARE_OF_IMAGE = 0.01;
+const MAIN_MIN_SHARE = 0.02;
+// 主体内部的洞不到全图 0.6%（52 板上约 16 颗）就填，是蒙版的破洞；更大的是真空隙（手臂和身体之间、嘴唇中间）
+const SMALL_HOLE_SHARE = 0.006;
+
+export interface CleanMaskOptions {
+  /** 填多大的洞（占全图的比例）。图片自带透明背景时传 0：作者抠好的空洞一个都不填 */
+  holeShare?: number;
+}
+
+/** 蒙版整理：二值化；留下最大的主体和够大的其他主体，去掉碎渣；只填主体内部的小破洞 */
+export function cleanMask(mask: Mask, options: CleanMaskOptions = {}): Mask {
   const { width, height } = mask;
   const n = width * height;
+  const holeShare = options.holeShare ?? SMALL_HOLE_SHARE;
   const fg = new Uint8Array(n);
   for (let i = 0; i < n; i++) fg[i] = mask.data[i] >= 0.5 ? 1 : 0;
 
-  const label = new Int32Array(n).fill(-1);
-  const sizes: number[] = [];
-  const flood = (start: number, value: number, id: number) => {
-    const stack = [start];
-    label[start] = id;
-    let size = 0;
-    while (stack.length) {
-      const i = stack.pop()!;
-      size++;
-      const x = i % width, y = (i - x) / width;
-      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
-        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-        const j = ny * width + nx;
-        if (label[j] !== -1 || fg[j] !== value) continue;
-        label[j] = id;
-        stack.push(j);
+  // 同一个值连成一片的区域编号（4 邻接），返回每片的面积
+  const regions = (want: (i: number) => boolean, label: Int32Array): number[] => {
+    const sizes: number[] = [];
+    for (let s = 0; s < n; s++) {
+      if (label[s] !== -1 || !want(s)) continue;
+      const id = sizes.length, stack = [s];
+      label[s] = id;
+      let size = 0;
+      while (stack.length) {
+        const i = stack.pop()!;
+        size++;
+        const x = i % width, y = (i - x) / width;
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          const j = ny * width + nx;
+          if (label[j] !== -1 || !want(j)) continue;
+          label[j] = id;
+          stack.push(j);
+        }
       }
+      sizes.push(size);
     }
-    return size;
+    return sizes;
   };
 
-  for (let i = 0; i < n; i++) if (fg[i] && label[i] === -1) sizes.push(flood(i, 1, sizes.length));
+  const part = new Int32Array(n).fill(-1);
+  const sizes = regions(i => fg[i] === 1, part);
   if (sizes.length === 0) return { width, height, data: new Float32Array(n) };
-  const main = sizes.indexOf(Math.max(...sizes));
+  const biggest = Math.max(...sizes);
+  const extras = biggest >= n * MAIN_MIN_SHARE;
+  const keep = sizes.map(s => s === biggest || (extras && s >= biggest * KEEP_SHARE_OF_MAIN && s >= n * KEEP_SHARE_OF_IMAGE));
+  const kept = (i: number) => part[i] !== -1 && keep[part[i]];
 
-  // 背景里不和边缘相连的小洞（主体内部的空洞）填回主体
-  const outside = new Int32Array(n).fill(-1);
-  const bgStack: number[] = [];
-  for (const i of borderIndices(width, height)) {
-    if (label[i] !== main && outside[i] === -1) {
-      outside[i] = 1;
-      bgStack.push(i);
-    }
-  }
-  while (bgStack.length) {
-    const i = bgStack.pop()!;
-    const x = i % width, y = (i - x) / width;
-    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
-      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-      const j = ny * width + nx;
-      if (outside[j] !== -1 || label[j] === main) continue;
-      outside[j] = 1;
-      bgStack.push(j);
-    }
-  }
+  // 不属于留下的主体的地方：连着图片边缘的是背景；被主体围住的是洞，小的填上，大的留着
+  const gap = new Int32Array(n).fill(-1);
+  const gapSizes = regions(i => !kept(i), gap);
+  const touchesBorder = new Uint8Array(gapSizes.length);
+  for (const i of borderIndices(width, height)) if (gap[i] !== -1) touchesBorder[gap[i]] = 1;
   const data = new Float32Array(n);
-  for (let i = 0; i < n; i++) data[i] = label[i] === main || outside[i] !== 1 ? 1 : 0;
+  for (let i = 0; i < n; i++) {
+    if (kept(i)) data[i] = 1;
+    else if (!touchesBorder[gap[i]] && gapSizes[gap[i]] <= n * holeShare) data[i] = 1;
+  }
   return { width, height, data };
 }
 

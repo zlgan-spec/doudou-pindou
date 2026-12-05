@@ -220,6 +220,31 @@ describe('纯色背景去除', () => {
   });
 });
 
+describe('蒙版整理不误删', () => {
+  // 200×200 的蒙版，用矩形画主体
+  const mask = (rects: Array<[number, number, number, number, number]>) => {
+    const w = 200, h = 200, data = new Float32Array(w * h);
+    for (const [x0, y0, x1, y1, v] of rects) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) data[y * w + x] = v;
+    return { width: w, height: h, data };
+  };
+  const at = (m: { data: Float32Array }, x: number, y: number) => m.data[y * 200 + x];
+  it('两个差不多大的主体都留下，背景里的碎渣去掉', () => {
+    const m = cleanMask(mask([[10, 50, 80, 150, 1], [120, 60, 180, 140, 1], [190, 5, 193, 8, 1]]));
+    expect(at(m, 40, 100)).toBe(1);
+    expect(at(m, 150, 100)).toBe(1);
+    expect(at(m, 191, 6)).toBe(0);
+  });
+  it('主体里的小破洞填上，大的空隙（手臂和身体之间）留着', () => {
+    const m = cleanMask(mask([[20, 20, 180, 180, 1], [50, 50, 55, 55, 0], [100, 60, 150, 140, 0]]));
+    expect(at(m, 52, 52)).toBe(1);
+    expect(at(m, 120, 100)).toBe(0);
+  });
+  it('透明背景图（holeShare 0）一个洞都不填', () => {
+    const m = cleanMask(mask([[20, 20, 180, 180, 1], [50, 50, 53, 53, 0]]), { holeShare: 0 });
+    expect(at(m, 51, 51)).toBe(0);
+  });
+});
+
 describe('主体贴边时的平涂背景', () => {
   // 深色主体从底边长上来（边缘颜色不统一，走「边缘最多的颜色」那条路）；背景 top→bottom 从 top 变到 bottom
   const image = (top: number, bottom: number): RgbaImage => {
