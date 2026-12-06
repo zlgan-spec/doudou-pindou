@@ -1,4 +1,4 @@
-// 壳子：顶部导航（做豆图 / 图纸库 / 我的收藏 / 色卡库），下面是当前页。渠道有的话再加深浅色切换和仓库链接。
+// 壳子：顶部导航（做豆图 / 图纸库 / 我的收藏 / 色卡库 / 提示词），下面是当前页。渠道有的话再加深浅色切换和仓库链接。
 // 路由用 hash（#/、#/make、#/patterns、#/mine、#/colors），纯静态托管不用配置。
 import { platform } from '@platform';
 import { lazy, Suspense, useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
@@ -16,9 +16,10 @@ import { NoteToast, toastHost } from './NoteToast';
 import { CropHost } from './Cropper';
 import { Patterns } from './Patterns';
 import { Terms } from './Terms';
+import { Prompts } from './Prompts';
 import type { PatternEntry } from './store';
 
-type Route = 'home' | 'make' | 'patterns' | 'mine' | 'colors' | 'terms' | 'kit';
+type Route = 'home' | 'make' | 'patterns' | 'mine' | 'colors' | 'prompts' | 'terms' | 'kit';
 // 组件页只在本地开发时有（#/kit）：正式构建里这个判断恒为假，整页不会打进包
 const Kit = import.meta.env.DEV ? lazy(() => import('./Kit')) : null;
 const NO_NOTE: Note = { text: '' };
@@ -29,11 +30,13 @@ const NAV: Array<{ id: Route; hash: string; label: ReactNode }> = [
   { id: 'patterns', hash: '#/patterns', label: '图纸库' },
   { id: 'mine', hash: '#/mine', label: <><span className="nav-extra">我的</span>收藏</> },
   { id: 'colors', hash: '#/colors', label: '色卡库' },
+  { id: 'prompts', hash: '#/prompts', label: '提示词' },
 ];
 
 function parse(hash: string): Route {
   if (hash.startsWith('#/make')) return 'make';
   if (hash.startsWith('#/colors')) return 'colors';
+  if (hash.startsWith('#/prompts')) return 'prompts';
   if (hash.startsWith('#/terms')) return 'terms';
   if (import.meta.env.DEV && hash.startsWith('#/kit')) return 'kit';
   // 旧地址（#/patterns/mine、#/resources、#/patterns/prompts）也认，收藏过链接的人不会落空
@@ -214,6 +217,7 @@ export function App() {
         </section>
         {(route === 'patterns' || route === 'mine') && <Patterns tab={route === 'mine' ? 'mine' : 'library'} onOpen={open} />}
         {route === 'colors' && <Colors />}
+        {route === 'prompts' && <Prompts />}
         {route === 'terms' && <Terms backHash={backHash} />}
         {Kit && route === 'kit' && <Suspense fallback={null}><Kit /></Suspense>}
         <footer className="frame-row foot">

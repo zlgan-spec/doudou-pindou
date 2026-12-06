@@ -26,10 +26,10 @@ export function HomeShowcase({ variant }: { variant: ShowcaseVariant }) {
 }
 
 /**
- * 首页轨道里一开始摆的几张（2026-12-05 定）：蒙娜丽莎在中间，左边两张、右边三张。
+ * 首页轨道里一开始摆的几张（2026-12-05 定；12-06 加圣诞老人、百变小樱粉翼天使，紧挨蒙娜丽莎右边，往后一转就看到）：蒙娜丽莎在中间，左边两张、右边五张。
  * 先列中间和右边（往后自动转的方向），左边两张放在整条的最后，转一圈回来正好接上
  */
-const RAIL_RIGHT = ['wp-01-mona-lisa', 'inuyasha-inuyasha', 'conan-haibara', 'hhyq-fei'];
+const RAIL_RIGHT = ['wp-01-mona-lisa', 'christmas-santa-claus', 'ccs-pink-wing-angel', 'inuyasha-inuyasha', 'conan-haibara', 'hhyq-fei'];
 const RAIL_LEFT = ['idv-geisha', 'wp-10-liberty-leading-the-people']; // 从左往右：红蝶、自由引导人民
 const RAIL_PER_SERIES = 3; // 其余的每个系列取几张（封面先），打乱了排在中间
 

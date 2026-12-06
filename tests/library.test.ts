@@ -1,6 +1,6 @@
 // 图纸库的系列：读取时的检查和分组
 import { describe, expect, it } from 'vitest';
-import { groupSeries, parseLibrary, patternSizeLabels } from '../src/ui/library';
+import { groupSeries, parseLibrary, patternSizeLabels, placeAfter } from '../src/ui/library';
 
 const pattern = (id: string, series?: string) => ({ id, name: id, tags: [], colors: ['A1'], rows: ['00', '00'], ...(series ? { series } : {}) });
 const cats = { id: 'golden-cat', name: '金渐层', note: '同一只猫的一组动作', cover: 'cat-2' };
@@ -30,6 +30,18 @@ describe('系列', () => {
   it('系列可以置顶，没写就没有这个字段', () => {
     const lib = parseLibrary({ series: [{ ...cats, pinned: true }, { id: 'drinks', name: '饮品', pinned: 'yes' }], patterns: [] });
     expect(lib.series.map(s => s.pinned)).toEqual([true, undefined]);
+  });
+
+  it('写了 after 的系列紧跟在那个系列后面，能连成一串；跟的不在就原地不动，跟自己、绕圈的不乱', () => {
+    const lib = parseLibrary({ series: [
+      { id: 'cow-cat', name: '奶牛猫', after: 'siamese-cat' }, { id: 'drinks', name: '饮品' }, { id: 'ragdoll-cat', name: '布偶猫', after: 'golden-cat' },
+      cats, { id: 'siamese-cat', name: '暹罗猫', after: 'ragdoll-cat' }, { id: 'lost', name: '没人跟', after: 'no-such' }, { id: 'self', name: '自己', after: 'self' },
+    ], patterns: [] });
+    expect(lib.series.find(s => s.id === 'self')?.after).toBeUndefined();
+    const order = placeAfter(lib.series.map(series => ({ series }))).map(g => g.series.id);
+    expect(order).toEqual(['drinks', 'golden-cat', 'ragdoll-cat', 'siamese-cat', 'cow-cat', 'lost', 'self']);
+    const loop = parseLibrary({ series: [{ id: 'a', name: 'A', after: 'b' }, { id: 'b', name: 'B', after: 'a' }], patterns: [] });
+    expect(placeAfter(loop.series.map(series => ({ series }))).map(g => g.series.id).sort()).toEqual(['a', 'b']);
   });
 
   it('同一张图的其他尺寸：挂在主图上从小到大排，不单独成一张；指向不存在的图纸时当普通的一张', async () => {

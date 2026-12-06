@@ -898,9 +898,39 @@ a { color: inherit; }
 .terms > section { display: grid; grid-template-columns: minmax(180px, 280px) minmax(0, 720px); column-gap: clamp(32px, 5vw, 80px); padding: 28px 0; border-top: 1px solid var(--line); }
 .terms > section:first-child { border-top: 0; padding-top: 4px; }
 .terms h2 { margin: 0; font-size: var(--title-s); font-weight: 700; line-height: 1.8; }
-.terms p { margin: 0 0 6px; font-size: var(--text-xl); line-height: 1.8; color: var(--muted); text-wrap: pretty; }
+.terms p { margin: 0 0 6px; font-size: var(--text-xl); line-height: 1.8; color: var(--muted); }   /* 不用 text-wrap: pretty：iOS 的 WebKit 会把整段每行都排短，中文右边空一大块 */
 .terms p:last-child { margin-bottom: 0; }
 .terms a, .foot a { color: inherit; text-underline-offset: 3px; }
+
+/* ---------- 提示词页（2026-12-06）：一栏居中，标题、三步时间线（提示词嵌在第 1 步里）、最后的建议 ---------- */
+.ph { display: inline-block; } /* 中文只在标点后换行（Prompts.tsx 的 ph） */
+.prompts-hero .lede { max-width: 46em; }
+.prompts-hero .lede + .lede { margin-top: 6px; }
+.prompts-hero .lede strong { color: var(--ink); font-weight: 600; }
+.prompts-col { width: 100%; max-width: 820px; margin: 0 auto; } /* 一栏居中：宽屏两边留白一样，行宽保持好读；手机上就是整宽 */
+.prompts-hero .prompts-col { display: flex; flex-direction: column; gap: 8px; }
+.prompts { font-size: var(--text-xl); line-height: 1.8; color: var(--muted); }
+.prompts h2 { margin: 36px 0 14px; font-size: var(--title-s); font-weight: 700; line-height: 1.5; color: var(--ink); }
+.prompts-col > h2:first-child { margin-top: 4px; }
+.prompts p { margin: 0 0 6px; }
+.prompts strong { color: var(--ink); font-weight: 600; }
+.prompts a { color: inherit; text-underline-offset: 3px; }
+.prompt-steps { margin: 0; padding: 0; list-style: none; }
+.prompt-steps > li { position: relative; display: flex; align-items: flex-start; gap: 14px; padding-bottom: 24px; }
+.prompt-steps > li:last-child { padding-bottom: 0; }
+.prompt-steps > li:not(:last-child)::before { content: ''; position: absolute; left: 11px; top: 30px; bottom: 4px; width: 2px; border-radius: var(--radius-2xs); background: var(--line); } /* 圆点之间的竖线 */
+.prompt-steps p { margin: 0; }
+.step-body { flex: 1; min-width: 0; }
+.step-no { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 2px; border-radius: 50%; background: var(--ink); color: var(--surface); font-size: var(--text-m); font-weight: 700; line-height: 1; }
+.prompt-steps > li.key .step-no { background: var(--accent); color: var(--on-accent); } /* 紫色只用在这一处：第 1 步是重点 */
+.prompt-inner { margin-top: 14px; padding: 16px; border-radius: var(--radius-s); background: var(--fill); }
+.prompt-inner h3 { margin: 0 0 6px; font-size: var(--text-xl); font-weight: 700; line-height: 1.6; color: var(--ink); }
+.prompt-box { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--radius-s); overflow: hidden; background: var(--surface); }
+.prompt-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border-bottom: 1px solid var(--line); }
+.prompt-hint { font-size: var(--text-m); color: var(--muted); }
+.prompt-text { margin: 0; padding: 14px 16px; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; font: inherit; font-size: var(--text-m); line-height: 1.75; color: var(--ink); user-select: text; -webkit-user-select: text; } /* keep-all：中文在标点处换行，一行太长时才在中间断 */
+.prompt-tip { margin-top: 20px; padding: 14px 16px; border-radius: var(--radius-s); background: var(--fill); }
+.prompt-tip p { margin: 0; }
 
 /* ---------- 页脚、深浅色开关 ---------- */
 .foot { border-bottom: 0; margin-top: auto; }
@@ -938,6 +968,7 @@ a { color: inherit; }
   .name-pop { top: auto; bottom: calc(100% + 10px); } /* 手机上收藏按钮在底部，起名框往上开 */
   .topbar .crumb-sep { display: none; } /* 手机上只留图标 + 链接 */
   .nav-links a { padding: 6px 8px; }
+  @media (max-width: 400px) { .nav-links { gap: 0; } .nav-links a { padding: 6px 4px; } } /* 导航五项（2026-12-06 加了提示词），窄屏再收一点才放得下深浅色按钮 */
   .topbar .github { padding: 0; width: var(--control-s); height: var(--control-s); justify-content: center; font-size: 0; gap: 0; } /* 手机上只留图标 */
   .app.page-make .frame { padding-bottom: 76px; } /* 给底部的收藏 / 导入 / 存相册留位置，不盖住最后几行（小工具版：老安卓不支持 :has，按页面判断） */
   .page-actions:not(:empty) { position: fixed; left: 50%; bottom: 14px; z-index: 30; transform: translateX(-50%); margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-2); }

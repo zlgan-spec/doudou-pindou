@@ -3,7 +3,7 @@ import { platform } from '@platform';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SIZES } from '../core/config';
 import { contentBounds, type Grid } from '../core/grid';
-import { categoryRank, groupSeries, loadLibrary, sizeOf, sizeVariants, type Library as LibraryData, type LibraryPattern } from './library';
+import { categoryRank, groupSeries, loadLibrary, placeAfter, sizeOf, sizeVariants, type Library as LibraryData, type LibraryPattern } from './library';
 import { Mine } from './Mine';
 import { NoteToast } from './NoteToast';
 import { downloadSheet, PatternBrowser, SheetExportButton, type BrowserItem, type SeriesGroup } from './PatternBrowser';
@@ -79,15 +79,16 @@ function Library({ onOpen }: { onOpen: Props['onOpen'] }) {
   // 1. 按大类分段，顺序照 tags.json「大类」；系列的大类看它第一张的第一个大类标签
   // 2. 同一大类里，系列在前：最近加入的系列在前，同一天的按 index.json 系列清单的先后
   // 3. 不成系列的单张放这一类最后，新的在前；系列里面照系列自己的顺序
+  // 4. 系列写了 after 的，紧跟在那个系列后面（同一套动作换花色的几个系列挨在一起）
   const { series, blocks } = useMemo((): { series: SeriesGroup[]; blocks: BrowserItem[][] } => {
     if (!lib) return { series: [], blocks: [] };
     const byId = new Map(items.map(i => [i.id, i]));
     const latest = (ps: LibraryPattern[]) => ps.reduce((m, p) => (p.addedAt > m ? p.addedAt : m), '');
     const { groups, singles } = groupSeries({ ...lib, patterns: lib.patterns.filter(p => !p.variantOf) });
-    const ordered = groups
+    const ordered = placeAfter(groups
       .map((g, order) => ({ ...g, rank: categoryRank(g.patterns[0].tags), date: latest(g.patterns), order }))
       .sort((a, b) => Number(!!b.series.pinned) - Number(!!a.series.pinned)
-        || (a.series.pinned ? a.order - b.order : a.rank - b.rank || b.date.localeCompare(a.date) || a.order - b.order));
+        || (a.series.pinned ? a.order - b.order : a.rank - b.rank || b.date.localeCompare(a.date) || a.order - b.order)));
     const seriesGroups = ordered.map(({ series: s, patterns: ps }) => ({ id: s.id, name: s.name, items: ps.map(p => byId.get(p.id)!), rank: categoryRank(ps[0].tags) }));
     const singleBlocks = new Map<number, LibraryPattern[]>();
     for (const p of singles) {

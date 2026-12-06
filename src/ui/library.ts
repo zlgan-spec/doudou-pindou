@@ -83,6 +83,8 @@ export interface LibrarySeries {
   cover: string | null;
   /** 置顶：热门的系列排在图纸库最前面（几个都置顶时按清单先后） */
   pinned?: boolean;
+  /** 紧跟在哪个系列后面（系列 id）：同一套动作换花色的几个系列（金渐层 → 布偶猫 → 暹罗猫 → 奶牛猫）不管怎么排都挨在一起 */
+  after?: string;
 }
 
 export interface Library {
@@ -183,7 +185,29 @@ function decodeSeries(o: Record<string, unknown>): LibrarySeries | null {
   const id = text(o.id, 40), name = text(o.name, 20);
   if (!ID.test(id) || !name) return null;
   const cover = text(o.cover, 40);
-  return { id, name, note: text(o.note, 60), cover: ID.test(cover) ? cover : null, ...(o.pinned === true ? { pinned: true } : {}) };
+  const after = text(o.after, 40);
+  return { id, name, note: text(o.note, 60), cover: ID.test(cover) ? cover : null, ...(o.pinned === true ? { pinned: true } : {}), ...(ID.test(after) && after !== id ? { after } : {}) };
+}
+
+/** 排好的系列里，写了 after 的挪到它跟的那个系列后面（跟同一个的按原来先后，能连成一串）；跟的系列不在这份清单里就原地不动，绕成圈的放最后 */
+export function placeAfter<T extends { series: LibrarySeries }>(list: T[]): T[] {
+  const ids = new Set(list.map(g => g.series.id));
+  const follows = (g: T) => !!g.series.after && ids.has(g.series.after);
+  const out = list.filter(g => !follows(g));
+  let waiting = list.filter(follows);
+  while (waiting.length) {
+    const left: T[] = [];
+    for (const g of waiting) {
+      const i = out.findIndex(o => o.series.id === g.series.after);
+      if (i < 0) { left.push(g); continue; }
+      let j = i + 1;
+      while (j < out.length && out[j].series.after === g.series.after) j++;
+      out.splice(j, 0, g);
+    }
+    if (left.length === waiting.length) { out.push(...left); break; }
+    waiting = left;
+  }
+  return out;
 }
 
 const objects = (list: unknown): Record<string, unknown>[] => (Array.isArray(list) ? list.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : []);
