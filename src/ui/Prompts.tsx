@@ -114,7 +114,7 @@ export function Prompts() {
                           </div>
                           {platform.copyText
                             ? <button className="btn primary pill" onClick={copy}>{copied === 'done' ? '已复制' : copied === 'selected' ? '已选中，按 ⌘C / Ctrl+C 复制' : '复制提示词'}</button>
-                            : <span className="prompt-hint">点一下提示词就全选，再点「复制」</span>}
+                            : <span className="prompt-hint">点一下全选</span>}
                         </div>
                         {platform.copyText
                           ? <pre ref={box} className="prompt-text">{text}</pre>
