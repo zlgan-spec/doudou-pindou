@@ -41,7 +41,7 @@ export function Prompts() {
   const text = prompt(size);
 
   // 小工具容器不开放剪贴板（官方能力清单把 navigator.clipboard、execCommand('copy') 列为不可用），做不到一点就复制。
-  // 退一步：提示词放进只读文本框，点一下文字就整段选中，手机自己会弹出「复制 / 拷贝」，再点一下就好（不用先按按钮再长按）。
+  // 退一步：提示词放进只读文本框，长按照常能复制；点一下顺手整段选中。不写操作说明，复制文字大家都会（Ruby 12-06）。
   // iOS 上只读框调 select 不生效，所以选的那一下先去掉只读、选完再加回去；inputMode none 不弹键盘
   const selectField = () => {
     const el = field.current;
@@ -112,9 +112,7 @@ export function Prompts() {
                               <button key={n} role="radio" aria-checked={size === n} className={size === n ? 'on' : ''} onClick={() => setSize(n)}>{n} 豆板</button>
                             ))}
                           </div>
-                          {platform.copyText
-                            ? <button className="btn primary pill" onClick={copy}>{copied === 'done' ? '已复制' : copied === 'selected' ? '已选中，按 ⌘C / Ctrl+C 复制' : '复制提示词'}</button>
-                            : <span className="prompt-hint">点一下全选</span>}
+                          {platform.copyText && <button className="btn primary pill" onClick={copy}>{copied === 'done' ? '已复制' : copied === 'selected' ? '已选中，按 ⌘C / Ctrl+C 复制' : '复制提示词'}</button>}
                         </div>
                         {platform.copyText
                           ? <pre ref={box} className="prompt-text">{text}</pre>
