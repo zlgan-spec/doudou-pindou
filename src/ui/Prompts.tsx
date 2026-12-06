@@ -1,6 +1,6 @@
 // 提示词：先让 AI 把图改成好拼的样子，再拿来转图纸。一篇短文 + 按豆板一键复制的提示词。
 import { platform } from '@platform';
-import { useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
 const SIZES = [104, 78, 52] as const;
 type Size = (typeof SIZES)[number];
@@ -37,19 +37,37 @@ export function Prompts() {
   const [copied, setCopied] = useState<'' | 'done' | 'selected'>('');
   const timer = useRef(0);
   const box = useRef<HTMLPreElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const text = prompt(size);
 
-  // 写不了剪贴板（浏览器不给权限）就把整段选中，让用户自己按复制
+  // 小工具容器不开放剪贴板（官方能力清单把 navigator.clipboard、execCommand('copy') 列为不可用），做不到一点就复制。
+  // 退一步：提示词放进只读文本框，点一下文字就整段选中，手机自己会弹出「复制 / 拷贝」，再点一下就好（不用先按按钮再长按）。
+  // iOS 上只读框调 select 不生效，所以选的那一下先去掉只读、选完再加回去；inputMode none 不弹键盘
+  const selectField = () => {
+    const el = field.current;
+    if (!el) return;
+    el.readOnly = false;
+    el.focus();
+    el.setSelectionRange(0, el.value.length);
+    el.readOnly = true;
+  };
+  // 文本框高度跟着内容走，整段一次看完，不在框里再滚
+  useLayoutEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+
+  // 网站：写不了剪贴板（浏览器不给权限）就把整段选中，让用户自己按复制
   const selectAll = () => {
     const sel = window.getSelection();
     if (box.current && sel) sel.selectAllChildren(box.current);
   };
-  // 小工具容器不开放剪贴板（官方能力清单把 navigator.clipboard、execCommand('copy') 列为不可用），只能把整段选中，让用户长按点「复制」
   const copy = async () => {
     let state: 'done' | 'selected' = 'done';
     try {
-      if (!platform.copyText) throw new Error('no clipboard');
-      await platform.copyText(text);
+      await platform.copyText!(text);
     } catch {
       selectAll();
       state = 'selected';
@@ -94,11 +112,13 @@ export function Prompts() {
                               <button key={n} role="radio" aria-checked={size === n} className={size === n ? 'on' : ''} onClick={() => setSize(n)}>{n} 豆板</button>
                             ))}
                           </div>
-                          <button className="btn primary pill" onClick={copy}>
-                            {copied === 'done' ? '已复制' : copied === 'selected' ? (platform.copyText ? '已选中，按 ⌘C / Ctrl+C 复制' : '已选中，长按文字点复制') : platform.copyText ? '复制提示词' : '选中提示词'}
-                          </button>
+                          {platform.copyText
+                            ? <button className="btn primary pill" onClick={copy}>{copied === 'done' ? '已复制' : copied === 'selected' ? '已选中，按 ⌘C / Ctrl+C 复制' : '复制提示词'}</button>
+                            : <span className="prompt-hint">点一下提示词就全选，再点「复制」</span>}
                         </div>
-                        <pre ref={box} className="prompt-text">{text}</pre>
+                        {platform.copyText
+                          ? <pre ref={box} className="prompt-text">{text}</pre>
+                          : <textarea ref={field} className="prompt-text" value={text} readOnly inputMode="none" rows={1} aria-label="提示词，点一下全选" onClick={selectField} onFocus={selectField} />}
                       </div>
                     </div>
                   )}
