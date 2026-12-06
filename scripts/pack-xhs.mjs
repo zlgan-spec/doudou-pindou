@@ -50,7 +50,8 @@ if (leaks.length) fail('包里有别的渠道的代码', leaks);
 const RULES = [
   ['本机路径', /\/Users\/|\/home\/\w+\/|\/private\/tmp|C:\\\\Users/],
   ['邮箱', /[\w.+-]+@[\w-]+\.(com|cn|net|org|io)\b/i],
-  ['密钥字样', /api[_-]?key|secret[_-]?key|access[_-]?token|bearer\s+[a-z0-9]|sk-[a-z0-9]{16,}|AKIA[0-9A-Z]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY/i],
+  ['密钥字样', /api[_-]?key|secret[_-]?key|access[_-]?token|bearer\s+[a-z0-9]|sk-[a-z0-9]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY/i],
+  ['密钥字样', /AKIA[0-9A-Z]{16}/],   // AWS key 只有大写；不加 i，否则图纸行里的小写 akia… 会误报
   ['source map', /sourceMappingURL/],
 ];
 const extraPath = process.env.DOUDOU_SCAN_RULES;
