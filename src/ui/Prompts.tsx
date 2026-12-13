@@ -27,9 +27,9 @@ const prompt = (n: Size) => `请把我发的图片画成 ${n}×${n} 格的像素
 const ph = (s: string) => (s.match(/[，、；：？！。～]*[^，、；：？！。～]+[，、；：？！。～]*/g) ?? [s]).map((t, i) => <span className="ph" key={i}>{t}</span>);
 
 const STEPS = [
-  { title: '处理原图', body: <>{ph('用 AI 将照片转成喜欢的卡通风、像素风，简化细节、减少杂色，保留关键特征。这一步最影响图纸的最终效果，也是下面提示词要帮大家做好的一步。')}</> },
-  { title: '生成图纸', body: <>{ph('将处理好的图片导入 DouDou')}<span className="ph">「<a href="#/make">做豆图</a>」，</span>{ph('生成对应尺寸的拼豆图纸。')}</> },
-  { title: '微调细节', body: <>{ph('根据需要，在')}<span className="ph">「<a href="#/make">做豆图</a>」</span>{ph('中调整五官、轮廓和剩余杂色。')}</> },
+  { title: '处理原图', body: <>{ph('选好豆板尺寸，复制下面的提示词，连同照片发给豆包、ChatGPT 等能生图的 AI，转成细节简洁、颜色干净的像素画。这一步最影响成品。')}</> },
+  { title: '生成图纸', body: <>{ph('把处理好的图导入')}<span className="ph">「<a href="#/make">做豆图</a>」，</span>{ph('生成对应尺寸的图纸。')}</> },
+  { title: '微调细节', body: <>{ph('在')}<span className="ph">「<a href="#/make">做豆图</a>」</span>{ph('里修五官、轮廓和杂色。')}</> },
 ];
 
 export function Prompts() {
@@ -83,9 +83,8 @@ export function Prompts() {
         <div className="cell tool-hero prompts-hero">
           <div className="prompts-col">
           <h1 className="title enter">{ph('照片转图纸，为什么又糊又乱？')}</h1>
-          <p className="lede enter" style={{ '--d': 1 } as CSSProperties}>{ph('明明原图很好看，转成拼豆图纸后，五官却糊成一片，还多了很多杂色？')}</p>
-          <p className="lede enter" style={{ '--d': 2 } as CSSProperties}>{ph('这是因为拼豆的格数和颜色有限，照片中丰富的光影、渐变和细节，很难直接用一颗颗豆子还原。')}</p>
-          <p className="lede enter" style={{ '--d': 3 } as CSSProperties}>{ph('想要图纸好看，关键是')}<strong>{ph('先把图片变成适合拼豆的样子，再转图纸。')}</strong></p>
+          <p className="lede enter" style={{ '--d': 1 } as CSSProperties}>{ph('拼豆的格数和颜色有限，照片里的光影、渐变和细节很难用豆子还原，转出来就五官模糊、杂色多。')}</p>
+          <p className="lede enter" style={{ '--d': 2 } as CSSProperties}>{ph('所以关键是')}<strong>{ph('先把图片变成适合拼豆的样子，再转图纸。')}</strong></p>
           </div>
         </div>
       </section>
@@ -102,9 +101,6 @@ export function Prompts() {
                   <p><span className="ph"><strong>{s.title}</strong>：</span>{s.body}</p>
                   {i === 0 && (
                     <div className="prompt-inner">
-                      <h3>{ph('不会处理图片？试试这些 AI 提示词')}</h3>
-                      <p>{ph('我们针对不同豆板尺寸准备了提示词，帮你把普通照片变成更适合拼豆的图片。')}</p>
-                      <p>{ph('选择想拼的尺寸，复制对应的提示词，连同照片或参考图一起发给豆包、ChatGPT 等支持图片生成的 AI 即可。')}</p>
                       <div className="prompt-box">
                         <div className="prompt-bar">
                           <div className="seg" role="radiogroup" aria-label="豆板">
@@ -126,7 +122,7 @@ export function Prompts() {
           </ol>
 
           <aside className="prompt-tip">
-            <p><span aria-hidden>💡 </span><strong>最后的建议</strong>{ph('：有喜欢的风格，可以把风格图片和提示词一起发给 AI，让它照着配色、造型和画风来做。还没有参考图的话，欢迎去')}<span className="ph">「<a href="#/patterns">图纸库</a>」找找～</span></p>
+            <p><span aria-hidden>💡 </span>{ph('各家 AI 效果不一，可以多试几次；附上喜欢的风格图会更准，可以去')}<span className="ph">「<a href="#/patterns">图纸库</a>」找。</span></p>
           </aside>
           </div>
         </div>

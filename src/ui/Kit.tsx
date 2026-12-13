@@ -124,7 +124,7 @@ export default function Kit() {
               <button className="folder" aria-label="文件夹示例">
                 <span className="folder-back" aria-hidden />
                 <span className="folder-papers" aria-hidden><img src={THUMB} alt="" /><img src={THUMB} alt="" /><img src={THUMB} alt="" /></span>
-                <span className="folder-front"><b>再见爱人</b><small>3</small></span>
+                <span className="folder-front"><b>后会友期</b><small>3</small></span>
               </button>
             </li>
             <li>

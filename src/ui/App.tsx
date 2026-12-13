@@ -1,4 +1,4 @@
-// 壳子：顶部导航（做豆图 / 图纸库 / 我的收藏 / 色卡库 / 提示词），下面是当前页。渠道有的话再加深浅色切换和仓库链接。
+// 壳子：顶部导航（做豆图 / 图纸库 / 我的收藏 / 提示词 / 色卡库），下面是当前页。渠道有的话再加深浅色切换和仓库链接。
 // 路由用 hash（#/、#/make、#/patterns、#/mine、#/colors），纯静态托管不用配置。
 import { platform } from '@platform';
 import { lazy, Suspense, useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
@@ -29,8 +29,8 @@ const NAV: Array<{ id: Route; hash: string; label: ReactNode }> = [
   { id: 'make', hash: '#/make', label: '做豆图' },
   { id: 'patterns', hash: '#/patterns', label: '图纸库' },
   { id: 'mine', hash: '#/mine', label: <><span className="nav-extra">我的</span>收藏</> },
-  { id: 'colors', hash: '#/colors', label: '色卡库' },
   { id: 'prompts', hash: '#/prompts', label: '提示词' },
+  { id: 'colors', hash: '#/colors', label: '色卡库' },
 ];
 
 function parse(hash: string): Route {
