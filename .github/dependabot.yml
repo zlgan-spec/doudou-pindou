@@ -4,9 +4,11 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # 小版本升级合成一个 PR，测试过了就能合；大版本各开各的，逐个看
     groups:
       dependencies:
         patterns: ['*']
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
