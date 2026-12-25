@@ -8,7 +8,7 @@ import { MAX_COLORS, MIN_BEADS_PER_COLOR, SIZES, STYLES, boardArea, fitSide, typ
 import { connectedRegions, createGrid, legendOf, type Grid } from './grid';
 import type { Mask, RgbaImage } from './image';
 import { addOutline, type OpenSides } from './outline';
-import { colorOf, matchDistance, nearest, PALETTE, type BeadColor } from './palette';
+import { colorOf, matchDistance, nearest, AUTO_PALETTE, type BeadColor } from './palette';
 import { generateFromPhoto } from './photo';
 
 export interface PatternOptions {
@@ -404,13 +404,13 @@ function nearestKeepingHue(lab: Lab): string {
     return matchDistance(lab, alt.lab) - matchDistance(lab, pick.lab) <= margin ? alt.code : pick.code;
   };
   if (c >= KEEP_HUE_MIN_CHROMA && chroma(pick.lab) < c * 0.4) {
-    return within(PALETTE.filter(p => {
+    return within(AUTO_PALETTE.filter(p => {
       const pc = chroma(p.lab);
       return pc >= c * KEEP_HUE_CHROMA[0] && pc <= c * KEEP_HUE_CHROMA[1] && hueGap(hueOf(p.lab), h) <= 30;
     }), KEEP_HUE_MARGIN);
   }
   if (c >= DRIFT_MIN_CHROMA && chroma(pick.lab) > c && hueGap(hueOf(pick.lab), h) > DRIFT_HUE) {
-    return within(PALETTE.filter(p => chroma(p.lab) <= c * 0.5 || hueGap(hueOf(p.lab), h) <= DRIFT_HUE), DRIFT_MARGIN);
+    return within(AUTO_PALETTE.filter(p => chroma(p.lab) <= c * 0.5 || hueGap(hueOf(p.lab), h) <= DRIFT_HUE), DRIFT_MARGIN);
   }
   return pick.code;
 }

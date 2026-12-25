@@ -1,13 +1,13 @@
 // 勾轮廓：在主体外围加一圈描边豆。
 // 星露谷 / 精致：每段描边用相邻色块的同色系最深一级（橘 → 深橘棕，灰 → 深灰）；动漫：统一黑色。
 import { chroma, type Lab } from './color';
-import { colorOf, nearest, PALETTE, type BeadColor } from './palette';
+import { colorOf, nearest, AUTO_PALETTE, type BeadColor } from './palette';
 
 type Codes = (string | null)[];
 
 const MAX_OUTLINE_COLORS = 1; // 同一圈描边只用一种颜色（取这圈里最多的那个），像素画的规矩，也不用频繁换豆
-const neutralPalette = PALETTE.filter(c => chroma(c.lab) < 0.025);
-const chromaticPalette = PALETTE.filter(c => chroma(c.lab) >= 0.025);
+const neutralPalette = AUTO_PALETTE.filter(c => chroma(c.lab) < 0.025);
+const chromaticPalette = AUTO_PALETTE.filter(c => chroma(c.lab) >= 0.025);
 
 /** 同色系、更深的一级 */
 export function darkShade(code: string): BeadColor {

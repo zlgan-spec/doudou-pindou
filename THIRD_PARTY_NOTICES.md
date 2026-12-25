@@ -56,4 +56,4 @@ All four are licensed under the SIL Open Font License 1.1, which allows commerci
 
 ## MARD color data
 
-- `src/core/palette-data.ts` lists MARD bead color codes with approximate screen colors, compiled from the public MARD color chart at https://www.pixel-beads.com/mard-bead-color-chart (retrieved 2026-10-04). MARD is a trademark of its owner; this project is not affiliated with MARD.
+- `src/core/palette-data.ts` lists MARD bead color codes with approximate screen colors, taken from the public MARD color chart at https://www.bitbead.app/zh/colors/mard (retrieved 2026-12-25) and checked color by color against screenshots of the MARD color chart. The values have not been measured on physical beads. MARD is a trademark of its owner; this project is not affiliated with MARD.

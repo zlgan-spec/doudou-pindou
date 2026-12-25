@@ -9,7 +9,7 @@ import { MIN_BEADS_PER_COLOR, SIZES, boardArea, fitSide, type SizeId, type Style
 import { capColors, mergeRareColors } from './cleanup';
 import { connectedRegions, createGrid, type Grid } from './grid';
 import type { Mask, RgbaImage } from './image';
-import { PALETTE, colorOf, matchDistance, nearest } from './palette';
+import { AUTO_PALETTE, colorOf, matchDistance, nearest } from './palette';
 
 export interface PhotoInput {
   image: RgbaImage;
@@ -149,7 +149,7 @@ function voteCells(input: PhotoInput, cols: number, rows: number, box: { x0: num
         const r = image.data[i * 4], g = image.data[i * 4 + 1], b = image.data[i * 4 + 2];
         const key = (r << 16) | (g << 8) | b;
         let code = memo.get(key);
-        if (!code) memo.set(key, (code = nearest(rgbToLab(r, g, b), PALETTE).code));
+        if (!code) memo.set(key, (code = nearest(rgbToLab(r, g, b), AUTO_PALETTE).code));
         const v = votes.get(code) ?? { n: 0, r: 0, g: 0, b: 0 };
         v.n++; v.r += LINEAR[r]; v.g += LINEAR[g]; v.b += LINEAR[b];
         votes.set(code, v);
@@ -426,7 +426,7 @@ export function generateFromPhoto(input: PhotoInput, options: PhotoOptions): Gri
     if (!lab) return null;
     const key = `${Math.round(lab[0] * 400)},${Math.round(lab[1] * 400)},${Math.round(lab[2] * 400)}`;
     let code = memo.get(key);
-    if (!code) memo.set(key, (code = nearest(lab, PALETTE).code));
+    if (!code) memo.set(key, (code = nearest(lab, AUTO_PALETTE).code));
     return code;
   });
   // 比 78 大的板、保留背景：改成每格投票取色（2026-12-05 比过 5 张照片，104 上比取平均更清楚；52、78 取平均更好，不改）

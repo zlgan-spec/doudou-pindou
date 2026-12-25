@@ -148,7 +148,7 @@ describe('编辑', () => {
   });
 
   it('降噪分档：4 颗的小块轻档留着；中档只并颜色相近的，颜色差得远的（轮廓、五官）留着', () => {
-    const near = gridFrom(['AAAAAA', 'AAAAAA', 'AABBAA', 'AABBAA', 'AAAAAA', 'AAAAAA'], { A: 'A6', B: 'A7' }); // 两色差 0.10
+    const near = gridFrom(['AAAAAA', 'AAAAAA', 'AABBAA', 'AABBAA', 'AAAAAA', 'AAAAAA'], { A: 'A6', B: 'A9' }); // 两个相近的橙
     expect(denoise(near, 1)).toBe(near);
     expect(legendOf(denoise(near, 2)).map(l => l.code)).toEqual(['A6']);
     const far = gridFrom(['AAAAAA', 'AAAAAA', 'AABBAA', 'AABBAA', 'AAAAAA', 'AAAAAA'], { A: 'A6', B: 'H7' });
@@ -562,7 +562,7 @@ describe('面里的碎点', () => {
     expect(speck('M12', 'H5', 1)).toBe(0); // 都是深色，差得不多
   });
   it('腮红、眼睛、高光不并', () => {
-    expect(speck('G18', 'F16', 2)).toBe(2); // 肤色上的腮红
+    expect(speck('G18', 'G2', 2)).toBe(2); // 肤色上的腮红
     expect(speck('G18', 'H7', 1)).toBe(1);  // 眼睛
     expect(speck('H5', 'H2', 1)).toBe(1);   // 深色上的高光
   });

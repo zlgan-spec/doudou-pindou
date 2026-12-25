@@ -10,6 +10,9 @@ export interface BeadColor {
 
 export const PALETTE: readonly BeadColor[] = MARD_COLORS.map(([code, hex]) => ({ code, hex, lab: hexToLab(hex) }));
 
+/** 自动选色（转图、描边）用的色号：不含 H1——它在色卡上是浅灰，但可能是透明豆，自动选出来拼好会不对。手动选色、色卡页照样有 */
+export const AUTO_PALETTE: readonly BeadColor[] = PALETTE.filter(c => c.code !== 'H1');
+
 const byCode = new Map(PALETTE.map(c => [c.code, c]));
 
 export function colorOf(code: string): BeadColor {
@@ -30,8 +33,8 @@ export function matchDistance(p: Lab, q: Lab): number {
   return Math.sqrt(dl * dl + da * da + db * db);
 }
 
-/** 在给定色号范围内找最接近的颜色（默认全色板） */
-export function nearest(lab: Lab, candidates: readonly BeadColor[] = PALETTE): BeadColor {
+/** 在给定色号范围内找最接近的颜色（默认所有可自动选的色号） */
+export function nearest(lab: Lab, candidates: readonly BeadColor[] = AUTO_PALETTE): BeadColor {
   let best = candidates[0];
   let bestDist = Infinity;
   for (const c of candidates) {
