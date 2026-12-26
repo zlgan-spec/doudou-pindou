@@ -289,8 +289,11 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
       await new Promise(r => setTimeout(r, 0));
       const kind = resolveKind({ image, mask, pixelArt });
       // 自适应（非像素画）：按图里细节能保住多少，挑能保住细节的最小一块板
-      const sizeId: SizeId = fit ? tierFor(fit.w, fit.h) : sz.mode === 'auto' || sz.mode === 'custom' ? recommendSize(image, mask, kind, null).size : sz.mode;
-      const options: PatternOptions = { size: sizeId, style: styleId, fit };
+      // 带描边的图：推荐里带着按线宽算的格数（描边正好落在整格上），自适应时照它出
+      const rec = !fit && (sz.mode === 'auto' || sz.mode === 'custom') ? recommendSize(image, mask, kind, null) : null;
+      const useFit = fit ?? (sz.mode === 'auto' ? rec?.fit : undefined);
+      const sizeId: SizeId = useFit ? tierFor(useFit.w, useFit.h) : rec ? rec.size : sz.mode as SizeId;
+      const options: PatternOptions = { size: sizeId, style: styleId, fit: useFit };
       let input: PatternInput = { image, mask, pixelArt, kind };
       let grid = await generateInBackground(input, options);
       if (id !== requestId.current) return;

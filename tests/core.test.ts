@@ -10,7 +10,7 @@ import { contentBounds, createGrid, legendOf, placeOnBoard, type Grid } from '..
 import { cleanMask, dominantBorderMask, plainBackgroundMask, type RgbaImage } from '../src/core/image';
 import { chroma } from '../src/core/color';
 import { PALETTE, colorOf, isValidCode, nearest } from '../src/core/palette';
-import { recommendSize } from '../src/core/recommend';
+import { recommendSize, strokeWidth } from '../src/core/recommend';
 import { generatePattern } from '../src/core/pipeline';
 import { allPassed, validateGrid } from '../src/core/validate';
 
@@ -568,3 +568,72 @@ describe('面里的碎点', () => {
   });
 });
 
+
+describe('线稿：带深色线条的平涂图', () => {
+  /** 400 像素的测试图：纯色底上一只奶白的方块，身上有几条 11 像素粗的深色线（故意不对齐格子） */
+  function lineArtImage(): RgbaImage {
+    const S = 400;
+    const data = new Uint8ClampedArray(S * S * 4);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const body = x > 40 && x < 360 && y > 40 && y < 360;
+      const line = body && [92, 197, 303].some(c => Math.abs(x - c) < 6 || Math.abs(y - c) < 6);
+      const noise = ((x * 7 + y * 13) % 5) - 2; // 像压缩过的图：同一块颜色有一点深浅
+      const [r, g, b] = line ? [27, 2, 1] : body ? [253 + Math.min(0, noise), 244 + noise, 235 + noise] : [120, 180, 250];
+      data.set([r, g, b, 255], (y * S + x) * 4);
+    }
+    return { width: S, height: S, data };
+  }
+  const img = lineArtImage();
+  const cellsOf = (size: keyof typeof SIZES) => {
+    const g = generatePattern({ image: img, mask: null, kind: 'flat' }, { size, style: 'sticker' });
+    const b = contentBounds(g)!;
+    return { g, b };
+  };
+  const isDark = (code: string | null) => !!code && colorOf(code).lab[0] < 0.4;
+
+  it('奶白配奶白的豆，不冲成纯白', () => {
+    const codes = legendOf(cellsOf('small').g).map(l => l.code);
+    expect(codes).toContain('H12');
+    expect(codes).not.toContain('H2');
+  });
+
+  it('1 格半粗的线不会变成 3 格：每条线横着数不超过 2 格', () => {
+    const { g, b } = cellsOf('small'); // 400 像素 / 50 格 = 8 像素一格，11 像素的线约 1.4 格
+    const y = b.top + Math.round((b.bottom - b.top) * 0.37); // 避开横线的一行
+    let run = 0, longest = 0;
+    for (let x = b.left; x <= b.right; x++) {
+      run = isDark(g.cells[y * g.width + x]) ? run + 1 : 0;
+      longest = Math.max(longest, run);
+    }
+    expect(longest).toBeGreaterThan(0);
+    expect(longest).toBeLessThanOrEqual(2);
+  });
+
+  it('自适应按线宽推荐：11 像素的描边、400 像素的图，推荐描边正好 2 格的 73 格', () => {
+    expect(strokeWidth(img, null)).toBe(11);
+    const rec = recommendSize(img, null, 'flat', null);
+    expect(rec.fit).toEqual({ w: 73, h: 73 });
+    expect(rec.size).toBe('medium'); // 73 格放进 78 板
+    // 照推荐出图：线条横着数正好 2 格
+    const g = generatePattern({ image: img, mask: null, kind: 'flat' }, { size: rec.size, style: 'sticker', fit: rec.fit });
+    const b = contentBounds(g)!;
+    const y = b.top + Math.round((b.bottom - b.top) * 0.37);
+    const runs: number[] = [];
+    let run = 0;
+    for (let x = b.left; x <= b.right + 1; x++) {
+      if (x <= b.right && isDark(g.cells[y * g.width + x])) run++;
+      else { if (run) runs.push(run); run = 0; }
+    }
+    expect(runs).toEqual([2, 2, 2]);
+  });
+
+  it('没有描边的图不按线宽推荐', () => {
+    expect(strokeWidth(catLikeImage(), null)).toBeNull();
+    expect(recommendSize(catLikeImage(), null, 'flat', null).fit).toBeUndefined();
+  });
+
+  it('换豆板不换颜色：52 板和 104 板用的是同一套色号', () => {
+    const codes = (size: keyof typeof SIZES) => legendOf(cellsOf(size).g).map(l => l.code).sort();
+    expect(codes('large')).toEqual(codes('small'));
+  });
+});

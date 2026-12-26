@@ -446,10 +446,13 @@ function clusterColors(labs: Lab[], radius: number): (lab: Lab) => string {
   };
 }
 
-// 黑白锚定：几乎无色的深色就是黑（H7），几乎无色的浅色就是白（H2）
+// 黑白锚定：几乎无色的深色就是黑（H7），几乎无色的浅色就是白（H2）。
+// 白收得更紧：奶白、米白（#fdf4eb，色度约 0.015）是作者有意选的颜色，色卡里有对应的豆（H12 等），不能冲成纯白；
+// 压缩噪点造成的「不太白的白」色度在 0.007 以下，仍然锚到 H2
+const ANCHOR_WHITE_CHROMA = 0.01;
 function anchorCode(lab: Lab): string | null {
-  const neutral = chroma(lab) < 0.02;
-  return neutral && lab[0] < 0.25 ? 'H7' : neutral && lab[0] > 0.93 ? 'H2' : null;
+  const c = chroma(lab);
+  return c < 0.02 && lab[0] < 0.25 ? 'H7' : c < ANCHOR_WHITE_CHROMA && lab[0] > 0.93 ? 'H2' : null;
 }
 
 /** 像素画的颜色归类：每个主体像素属于第几类（和 clusterColors 同样的贪心聚类），-1 = 不是主体 */
@@ -606,6 +609,158 @@ function generateFromPixelArt(input: PatternInput, options: PatternOptions): Gri
   return placeOnBoard(out, gw, gh, options.fit ? undefined : size.board);
 }
 
+// ---------- 线稿：带深色线条的平涂图（AI 画的像素风、贴纸） ----------
+//
+// 这类图有固定粗细的深色线条（描边、眼线、胡须），普通平涂的取法在它上面有两个毛病：
+// 1. 一格里深色占到 3/16 就算深色，线条经过格子边上时两边的格子都变深，1 格的线变成 2–3 格；
+// 2. 颜色按「子像素的平均色」聚类、聚类半径又跟着豆板变，同一块毛色会分成两三种灰，换个尺寸颜色也跟着变。
+// 线稿改成：先在原图像素上定一套色（和豆板大小无关），子像素取出现最多的那一类；
+// 深色只在「占了半格以上」或者「这一格是线条最正中的那格」时才落下，线条保持原来的粗细，细线也不会断。
+
+const STROKE_DARK_L = 0.4;                        // 比这暗的类才可能是线条
+const STROKE_SHARE: [number, number] = [0.03, 0.45]; // 深色占主体的比例在这个范围内才算线稿（太少是没有线，太多是深色的面）
+const STROKE_MAX_WIDTH = 1 / 18;                  // 线条粗细不超过图最长边的这么多（400 像素的图里 20 像素以内）
+const STROKE_ON_LINE = 0.6;                       // 深色像素里至少这么多在细线上
+const LINE_ART_RADIUS = 0.045;                    // 线稿的聚类半径，不随豆板变
+
+/** 图里有没有成片的深色细线。每个深色像素取「横着数」和「竖着数」里短的那个当它所在线条的粗细 */
+function hasStrokes(cl: PixelClusters, w: number, h: number): boolean {
+  const { centers, sizes, index } = cl;
+  const total = sizes.reduce((a, b) => a + b, 0);
+  const isDark = centers.map(c => c[0] < STROKE_DARK_L);
+  let dark = 0;
+  for (let k = 0; k < centers.length; k++) if (isDark[k]) dark += sizes[k];
+  if (!total || dark < total * STROKE_SHARE[0] || dark > total * STROKE_SHARE[1]) return false;
+  const d = (i: number) => index[i] >= 0 && isDark[index[i]];
+  const runH = new Uint16Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w;) {
+      if (!d(y * w + x)) { x++; continue; }
+      let x1 = x + 1;
+      while (x1 < w && d(y * w + x1)) x1++;
+      for (let i = x; i < x1; i++) runH[y * w + i] = Math.min(65535, x1 - x);
+      x = x1;
+    }
+  }
+  const limit = Math.max(3, Math.max(w, h) * STROKE_MAX_WIDTH);
+  let thin = 0;
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h;) {
+      if (!d(y * w + x)) { y++; continue; }
+      let y1 = y + 1;
+      while (y1 < h && d(y1 * w + x)) y1++;
+      for (let i = y; i < y1; i++) if (Math.min(runH[i * w + x], y1 - y) <= limit) thin++;
+      y = y1;
+    }
+  }
+  return thin >= dark * STROKE_ON_LINE;
+}
+
+/** 每个子像素取它盖住的原图像素里出现最多的那一类（不取平均：线条边上的过渡色不会变成新颜色） */
+function subCodesFromClusters(input: PatternInput, work: WorkImage, cl: PixelClusters, clusterCode: string[]): (string | null)[] {
+  const { image } = input;
+  const b = maskBounds(input.mask, image.width, image.height);
+  const sw = work.gw * work.s, sh = work.gh * work.s;
+  const stepX = (b.x1 - b.x0) / sw, stepY = (b.y1 - b.y0) / sh;
+  const out: (string | null)[] = new Array(sw * sh).fill(null);
+  const tally = new Map<number, number>();
+  for (let sy = 0; sy < sh; sy++) {
+    const y0 = Math.floor(b.y0 + sy * stepY), y1 = Math.max(y0 + 1, Math.floor(b.y0 + (sy + 1) * stepY));
+    for (let sx = 0; sx < sw; sx++) {
+      const k = sy * sw + sx;
+      if (!work.subMask[k]) continue;
+      const x0 = Math.floor(b.x0 + sx * stepX), x1 = Math.max(x0 + 1, Math.floor(b.x0 + (sx + 1) * stepX));
+      tally.clear();
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const c = cl.index[y * image.width + x];
+        if (c >= 0) tally.set(c, (tally.get(c) ?? 0) + 1);
+      }
+      let best = -1, bestN = 0;
+      for (const [c, n] of tally) if (n > bestN || (n === bestN && c < best)) [best, bestN] = [c, n]; // 平手取更常见的那一类（类按用量排过序）
+      if (best >= 0) out[k] = clusterCode[best];
+    }
+  }
+  return out;
+}
+
+const LINE_SAME_DARK = 0.08; // 和候选深色差不多深的都算同一条线（描边深浅不匀）
+
+/**
+ * 线稿的每格投票。主色和 voteCells 一样取；深色细节改成：
+ * 占了半格以上才落下；不到半格的，只有这一格是线条横向或纵向上最正中的那格（比两边都多）才落下。
+ * 这样 1 格的线还是 1 格，比一格细的线（胡须、闭着的眼）留在它最正中的那一格，不断也不变粗。
+ */
+function voteCellsLineArt(work: WorkImage, subCodes: (string | null)[]): (string | null)[] {
+  const { gw, gh, cellSubject, s: SUB } = work;
+  const sw = gw * SUB;
+  const tallies: (Map<string, number> | null)[] = new Array(gw * gh).fill(null);
+  const wides: (Map<string, number> | null)[] = new Array(gw * gh).fill(null);
+  for (let gy = 0; gy < gh; gy++) {
+    for (let gx = 0; gx < gw; gx++) {
+      if (!cellSubject[gy * gw + gx]) continue;
+      const tally = new Map<string, number>();
+      const wide = new Map<string, number>();
+      for (let dy = -SMOOTH; dy < SUB + SMOOTH; dy++) {
+        const sy = gy * SUB + dy;
+        if (sy < 0 || sy >= gh * SUB) continue;
+        const wy = dy < 0 ? -dy : dy >= SUB ? dy - SUB + 1 : 0;
+        for (let dx = -SMOOTH; dx < SUB + SMOOTH; dx++) {
+          const sx = gx * SUB + dx;
+          if (sx < 0 || sx >= sw) continue;
+          const c = subCodes[sy * sw + sx];
+          if (!c) continue;
+          const wx = dx < 0 ? -dx : dx >= SUB ? dx - SUB + 1 : 0;
+          wide.set(c, (wide.get(c) ?? 0) + SMOOTH_WEIGHT[Math.max(wx, wy)]);
+          if (wx === 0 && wy === 0) tally.set(c, (tally.get(c) ?? 0) + 1);
+        }
+      }
+      tallies[gy * gw + gx] = tally;
+      wides[gy * gw + gx] = wide;
+    }
+  }
+  // 一格里「不比 l 浅多少」的子像素有几个
+  const darkCount = (gx: number, gy: number, l: number) => {
+    if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) return 0;
+    const t = tallies[gy * gw + gx];
+    if (!t) return 0;
+    let n = 0;
+    for (const [c, k] of t) if (colorOf(c).lab[0] <= l + LINE_SAME_DARK) n += k;
+    return n;
+  };
+  const half = (SUB * SUB) / 2;
+  const codes: (string | null)[] = new Array(gw * gh).fill(null);
+  for (let gy = 0; gy < gh; gy++) {
+    for (let gx = 0; gx < gw; gx++) {
+      const tally = tallies[gy * gw + gx], wide = wides[gy * gw + gx];
+      if (!tally || !wide) continue;
+      // 深色能不能落在这一格：占了半格以上，或者这一格是线条最正中的那格
+      const lands = (l: number) => {
+        const here = darkCount(gx, gy, l);
+        const [left, right, up, down] = [darkCount(gx - 1, gy, l), darkCount(gx + 1, gy, l), darkCount(gx, gy - 1, l), darkCount(gx, gy + 1, l)];
+        const ridge = (a: number, b: number) => here >= a && here > b; // 平手时只落在一侧，线不会变成两格
+        // 正好半格、又挨着一格全深的：是粗线的边。只算左边和上边那一侧，两侧都算线会多出一格
+        const edgeOfThick = here === half && Math.max(right, down) === SUB * SUB;
+        return here > half || edgeOfThick || ridge(left, right) || ridge(up, down);
+      };
+      // 主色：带上周围半格的加权计数最多的那个；线条色还要过上面那一关（否则旁边格子的线会把这一格也带深）
+      let major = '';
+      for (const [c] of [...wide].filter(([c]) => tally.has(c)).sort((a, b) => b[1] - a[1])) {
+        const l = colorOf(c).lab[0];
+        if (l >= STROKE_DARK_L || lands(l)) { major = c; break; }
+      }
+      if (!major) for (const [c, n] of tally) if (!major || n > tally.get(major)!) major = c;
+      let pick = major, pickL = colorOf(major).lab[0];
+      const majorL = pickL;
+      for (const [c, n] of tally) {
+        const l = colorOf(c).lab[0];
+        if (n >= DETAIL_SHARE && majorL - l >= DETAIL_DARKER && l < pickL && lands(l)) [pick, pickL] = [c, l];
+      }
+      codes[gy * gw + gx] = pick;
+    }
+  }
+  return codes;
+}
+
 /**
  * 平涂图路径：卡通、贴纸、AI 画的像素风。颜色已经是作者定好的几种，我们只负责
  * 按聚类配到 MARD 色号、按格投票、清掉压缩噪点；不平滑、不改色调；图里自带描边就不再描。
@@ -620,14 +775,23 @@ function generateFromFlat(input: PatternInput, options: PatternOptions): Grid {
   const b = maskBounds(input.mask, input.image.width, input.image.height);
   const work = buildWorkImage(input, options.fit ? fitSide(b.x1 - b.x0, b.y1 - b.y0, options.fit.w - pad, options.fit.h - pad) : size.maxSubject - pad);
   const { gw, gh } = work;
-  const subject = work.sub.filter((_, i) => work.subMask[i]);
-  const step = Math.max(1, Math.floor(subject.length / 20000));
-  const sample = subject.filter((_, i) => i % step === 0);
-  const radius = flatRadius(options);
-  const clusterCode = clusterColors(sample, radius);
-  const subCodes = work.sub.map((lab, i) => (work.subMask[i] ? clusterCode(lab) : null));
+  // 带深色线条的图按线稿取色（见上面「线稿」一节）：一张图一套色，线条不变粗
+  const pixelClusters = clusterPixels(input.image, input.mask, LINE_ART_RADIUS);
+  const lineArt = hasStrokes(pixelClusters, input.image.width, input.image.height);
+  let radius: number, subCodes: (string | null)[];
+  if (lineArt) {
+    radius = LINE_ART_RADIUS;
+    subCodes = subCodesFromClusters(input, work, pixelClusters, pixelClusters.centers.map(lab => anchorCode(lab) ?? nearest(lab).code));
+  } else {
+    const subject = work.sub.filter((_, i) => work.subMask[i]);
+    const step = Math.max(1, Math.floor(subject.length / 20000));
+    const sample = subject.filter((_, i) => i % step === 0);
+    radius = flatRadius(options);
+    const clusterCode = clusterColors(sample, radius);
+    subCodes = work.sub.map((lab, i) => (work.subMask[i] ? clusterCode(lab) : null));
+  }
 
-  let codes = voteCells(work, subCodes);
+  let codes = lineArt ? voteCellsLineArt(work, subCodes) : voteCells(work, subCodes);
   codes = mergeNearDuplicates(codes, Math.min(0.05, radius * 0.85));
   const keep = protectDetails(codes, gw, gh);
   const details = detailColors(codes, keep); // 眼睛、高光的颜色：后面砍色数时不动
