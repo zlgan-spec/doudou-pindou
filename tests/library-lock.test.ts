@@ -13,9 +13,9 @@ describe('图纸库指纹', () => {
     expect(diff.changed.length + diff.removed.length, explain(diff)).toBe(0);
   });
 
-  it('指纹文件够小（不到 100KB），记着的图纸不少于 1011 张', () => {
+  it('指纹文件够小（不到 100KB），记着的图纸不少于 1019 张', () => {
     expect(readFileSync(LOCK_FILE).length).toBeLessThan(100 * 1024);
-    expect(Object.keys(lock).length).toBeGreaterThanOrEqual(1011);
+    expect(Object.keys(lock).length).toBeGreaterThanOrEqual(1019);
   });
 
   it('改掉任意一张的一个色号、一格、卡片层或镜像，都能认出是哪张', () => {

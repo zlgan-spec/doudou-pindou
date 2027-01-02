@@ -15,7 +15,7 @@ const run = (scripts: string[]) => {
 };
 
 describe('图纸库的紧凑写法', () => {
-  it('整份图纸库 1011 张：换成紧凑写法再解开，每张都和原来一样', () => {
+  it('整份图纸库 1019 张：换成紧凑写法再解开，每张都和原来一样', () => {
     expect(raw.patterns.length).toBeGreaterThan(1000);
     for (const p of raw.patterns) {
       const packed = packPattern(p);

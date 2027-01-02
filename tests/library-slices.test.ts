@@ -9,7 +9,7 @@ const raw = JSON.parse(readFileSync('public/patterns/index.json', 'utf8'));
 describe('分段读图纸库', () => {
   it('真实图纸库：分段读的结果和一口气读的一样', async () => {
     const whole = parseLibrary(raw);
-    expect(whole.patterns.length).toBe(1011);
+    expect(whole.patterns.length).toBe(1019);
     expect(await parseLibraryInSlices(raw)).toEqual(whole);
   });
 
