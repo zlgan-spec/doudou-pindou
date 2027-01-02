@@ -342,6 +342,20 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
     .map(f => (f.id === SINGLES && cat ? { ...f, items: f.items.filter(i => primaryCategory(i.tags) === cat) } : f))
     .filter(f => f.items.length && (!cat || (!f.rule && primaryCategory(f.items[0].tags) === cat))), [folders, cat]);
 
+  // 大类后面的数字 = 点进去那些文件夹上的数字加起来（星露谷按拆出来的素材数，不按原来的合图数）。
+  // 按规则凑的文件夹（新手小图）不算：里面的图纸已经在各自的系列里数过了
+  const catCounts = useMemo(() => {
+    const map = new Map<string | null, number>();
+    const add = (c: string | null, n: number) => map.set(c, (map.get(c) ?? 0) + n);
+    for (const f of folders) {
+      if (f.rule) continue;
+      add(null, f.items.length);
+      if (f.id === SINGLES) for (const i of f.items) add(primaryCategory(i.tags) ?? '', 1);
+      else add(primaryCategory(f.items[0].tags) ?? '', f.items.length);
+    }
+    return map;
+  }, [folders]);
+
   // 搜索：名字、短名、别名、标签、尺寸、系列名和系列的别名。每张图纸要比的词先备好，打字时只做比较
   const docs = useMemo(() => new Map(ordered.map(i => {
     const s = seriesOf.get(i.id);
@@ -431,10 +445,10 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
           <>
             <ScrollBar target={catsRef} axis="x" gap={TOOL_GAP} deps={[filters.cats.length]} />
             <div className="chips" ref={catsRef} role="tablist" aria-label="大类">
-              <button role="tab" aria-selected={!cat} className={!cat ? 'on' : ''} onClick={() => pickCat(null)}>{ALL}<small>{items.length}</small></button>
+              <button role="tab" aria-selected={!cat} className={!cat ? 'on' : ''} onClick={() => pickCat(null)}>{ALL}<small>{catCounts.get(null)}</small></button>
               {filters.cats.map(c => (
                 <button key={c.name} role="tab" aria-selected={cat === c.name} className={cat === c.name ? 'on' : ''} onClick={() => pickCat(c.name)}>
-                  {c.name}<small>{c.n}</small>
+                  {c.name}<small>{catCounts.get(c.name)}</small>
                 </button>
               ))}
             </div>
