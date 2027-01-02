@@ -40,9 +40,10 @@ export function pickHomeRail(data, picks) {
   for (const g of groups) for (const p of g.items) inGroups.set(str(p.id), p);
   const chosen = new Set([...picks.right, ...picks.left]);
   const pick = ids => ids.map(id => inGroups.get(id)).filter(Boolean);
-  const rest = groups.flatMap(g => {
-    const cover = g.items.find(p => str(p.id) === str(g.s.cover));
-    return [...(cover ? [cover] : []), ...g.items.filter(p => p !== cover)].filter(p => !chosen.has(str(p.id))).slice(0, picks.perSeries);
+  const rest = groups.filter(g => !picks.skip?.includes(str(g.s.id))).flatMap(g => {
+    const ids = picks.lead?.[str(g.s.id)] ?? [str(g.s.cover)];
+    const lead = ids.map(id => g.items.find(p => str(p.id) === id)).filter(Boolean);
+    return [...lead, ...g.items.filter(p => !lead.includes(p))].filter(p => !chosen.has(str(p.id))).slice(0, picks.perSeries);
   });
   const head = pick(picks.right), tail = pick(picks.left);
   const out = [...head, ...rest, ...tail];

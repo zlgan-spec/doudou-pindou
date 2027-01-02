@@ -1,8 +1,11 @@
 // 首页图纸轨道摆哪些图：平时读构建时挑好的那一小份（scripts/home-rail.mjs），首页不用等整份图纸库；
 // 那一小份读不到（本地换了一份图纸库、文件没了）才退回去读整份图纸库现挑。
 import { canWarmLibrary, dropHomeRail, loadHomeRail } from '@platform';
-import PICKS from './homeRail.json';
+import RAIL from './homeRail.json';
+import type { RailPicks } from '../../scripts/home-rail.mjs';
 import { groupSeries, loadLibrary, parseLibrary, type Library, type LibraryPattern } from './library';
+
+const PICKS: RailPicks = RAIL;
 
 /** 构建时挑好的那一小份的样子（scripts/home-rail.mjs 写的）：patterns 按「开头几张、各系列的几张、结尾几张」排好，写法和图纸库里的一样 */
 interface HomeRailData {
@@ -23,9 +26,10 @@ export function railFromLibrary(lib: Library): RailParts {
   const byId = new Map(all.map(x => [x.p.id, x]));
   const chosen = new Set([...PICKS.right, ...PICKS.left]);
   const pick = (ids: string[]) => ids.map(id => byId.get(id)).filter((x): x is RailItem => !!x);
-  const rest = groups.flatMap(g => {
-    const cover = g.patterns.find(p => p.id === g.series.cover);
-    const ps = [...(cover ? [cover] : []), ...g.patterns.filter(p => p !== cover)].filter(p => !chosen.has(p.id));
+  const rest = groups.filter(g => !PICKS.skip?.includes(g.series.id)).flatMap(g => {
+    const ids = PICKS.lead?.[g.series.id] ?? [g.series.cover];
+    const lead = ids.map(id => g.patterns.find(p => p.id === id)).filter((p): p is LibraryPattern => !!p);
+    const ps = [...lead, ...g.patterns.filter(p => !lead.includes(p))].filter(p => !chosen.has(p.id));
     return ps.slice(0, PICKS.perSeries).map(p => byId.get(p.id)!);
   });
   return { head: pick(PICKS.right), rest, tail: pick(PICKS.left) };

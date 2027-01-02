@@ -1,5 +1,7 @@
 {
   "right": ["wp-01-mona-lisa", "christmas-santa-claus", "ccs-pink-wing-angel", "inuyasha-inuyasha", "conan-haibara", "hhyq-fei"],
   "left": ["idv-geisha", "wp-10-liberty-leading-the-people"],
-  "perSeries": 3
+  "perSeries": 3,
+  "lead": { "sdv-people": ["sdv-linus", "sdv-abigail", "sdv-haley"] },
+  "skip": ["sdv-creatures", "sdv-items"]
 }

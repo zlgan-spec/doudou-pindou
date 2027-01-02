@@ -1,5 +1,5 @@
 {
-  "hub": {"id": "sdv", "name": "星露谷物语", "replaces": ["sdv-people", "sdv-creatures", "sdv-items"], "oldRoutes": {"sdv-people": "villager", "sdv-creatures": "animal", "sdv-items": "gear"}, "cover": ["sdv-wild-03-2", "sdv-farm-01-3", "sdv-haley"], "note": "", "aliases": ["stardew", "stardew valley", "sdv", "星露谷", "星露谷物语"]},
+  "hub": {"id": "sdv", "name": "星露谷物语", "replaces": ["sdv-people", "sdv-creatures", "sdv-items"], "oldRoutes": {"sdv-people": "villager", "sdv-creatures": "animal", "sdv-items": "gear"}, "cover": ["sdv-linus", "sdv-abigail", "sdv-haley"], "note": "", "aliases": ["stardew", "stardew valley", "sdv", "星露谷", "星露谷物语"]},
   "cats": [
     {"id": "pick", "name": "精选", "default": true},
     {"id": "villager", "name": "村民"},

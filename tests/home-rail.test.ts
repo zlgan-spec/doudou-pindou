@@ -30,6 +30,13 @@ describe('首页图纸轨道的数据', () => {
     for (const x of [...small.head, ...small.rest, ...small.tail]) expect(x.p.grid).toEqual(byId.get(x.p.id)!.grid);
   });
 
+  it('真实图纸库：每个系列的封面都在这个系列里；星露谷只上三个人物，不上鱼和工具', () => {
+    for (const s of raw.series as Array<{ id: string; cover?: string }>) expect(raw.patterns.find(p => p.id === s.cover)?.series, s.id).toBe(s.id);
+    const ids = railFromLibrary(parseLibrary(raw)).rest.map(x => x.p.id);
+    expect(ids.filter(id => id.startsWith('sdv-'))).toEqual(['sdv-linus', 'sdv-abigail', 'sdv-haley']);
+    expect(ids).toContain('xyy-xi');
+  });
+
   it('比整份图纸库小得多', () => {
     const size = JSON.stringify(pickHomeRail(raw, PICKS)).length;
     expect(size).toBeLessThan(readFileSync('public/patterns/index.json', 'utf8').length / 8);

@@ -48,7 +48,7 @@ describe('星露谷：旁挂数据', () => {
   });
 
   it('入口：封面、旧网址落到的分类、重复素材指向的正主都找得到', () => {
-    expect(SDV.cover.map(id => hub.entries.get(id)?.label)).toEqual(['祝尼魔', '白色母鸡', '海莉']);
+    expect(SDV.cover.map(id => hub.entries.get(id)?.label)).toEqual(['莱纳斯', '阿比盖尔', '海莉']);
     expect(Object.entries(SDV.oldRoutes).map(([from, to]) => [from, cat(to)?.name])).toEqual([['sdv-people', '村民'], ['sdv-creatures', '动物伙伴'], ['sdv-items', '工具武器']]);
     expect(Object.keys(SDV.oldRoutes).sort()).toEqual([...SDV.replaces].sort());
     for (const { it } of items) if (it.dupOf) {
