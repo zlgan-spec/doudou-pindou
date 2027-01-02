@@ -18,7 +18,6 @@ import { NoteToast, setToastHost } from './NoteToast';
 import { embedPatternDataUrl, sheetFileName } from './pngData';
 import { finishedUrl, saveRequest } from './saveFinished';
 import { expandQuery, makeDoc, matchRank } from './search';
-import { focusStage } from './stageFocus';
 
 export interface BrowserItem {
   id: string;
@@ -41,7 +40,7 @@ export interface BrowserItem {
   from?: { id: string; label: string };
   /** 这张合图上的素材：大图按钮下面列出名字，点了换成那个素材；id 是 null 的只写名字、点不了 */
   parts?: Array<{ id: string | null; name: string }>;
-  /** 图案只占图纸中间一小块时：大图打开先放大到这一块（格子坐标） */
+  /** 图案只占图纸中间一小块时它在哪（格子坐标）；大图打开仍先看整张 */
   focus?: Box;
   /** 搜索时除了名字还认的词（别名） */
   keys?: string[];
@@ -267,6 +266,9 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
     for (const s of series) if (!s.rule) for (const i of [...s.items, ...(s.cats ?? []).flatMap(c => c.items)]) map.set(i.id, s);
     return map;
   }, [series]);
+  // 图纸归哪个大类：有系列的跟着系列走（看系列第一张），和文件夹摆在哪一类是同一条规则，标签上的数字才和点进去看到的一样
+  // （世界名画里有人物也有风景，整个文件夹在「人物」下；按每张自己的标签数，「其他 1」点进去是空的）
+  const catOf = useCallback((i: BrowserItem) => primaryCategory((seriesOf.get(i.id)?.items[0] ?? i).tags), [seriesOf]);
   // 图纸库默认是一面「文件夹」：一个系列一个文件夹（不成系列的收在「散装」里），点一下打开；上面一排大类只是把文件夹筛少一点。
   // 我的收藏没有系列：一排大类、一排标签。尺寸是搜索框旁边的下拉
   const [cat, setCat] = useState<string | null>(null);
@@ -295,8 +297,8 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
   const openFolder = (open && folders.find(f => f.id === open || !!f.routes?.[open])) || null;
 
   const filters = useMemo(() => buildFilters(
-    items.map(i => ({ id: i.id, tags: i.tags, size: sizeLabel(i.grid) })), library ? null : cat,
-  ), [items, cat, library]);
+    items.map(i => ({ id: i.id, tags: (seriesOf.get(i.id)?.items[0] ?? i).tags, size: sizeLabel(i.grid) })), library ? null : cat,
+  ), [items, cat, library, seriesOf]);
   // 只改网址，open 跟着 hashchange 走：这样点按钮和按浏览器后退是同一条路
   const go = (id: string | null) => { if (id) wallY.current = window.scrollY; window.location.hash = id ? `#/patterns/s/${id}` : '#/patterns'; };
   const pickCat = (c: string | null) => { setCat(c); if (open) { wallY.current = 0; go(null); } };
@@ -354,15 +356,15 @@ export function PatternBrowser({ items, actions, series = [], blocks: allBlocks,
       const pool = composing ? ordered.filter(i => seriesOf.get(i.id) === openFolder) : ordered;
       // 排序：名字一模一样的 → 名字里有的 → 别名、标签、系列里有的（档次见 matchRank）；同一档照图纸库原来的先后
       const hits = pool
-        .filter(i => (composing || !cat || primaryCategory(i.tags) === cat) && sized(i))
+        .filter(i => (composing || !cat || catOf(i) === cat) && sized(i))
         .map((item, at) => ({ item, at, rank: matchRank(docs.get(item.id)!, terms) }))
         .filter(x => x.rank >= 0);
       // 我的收藏照旧按最近改过的排，不按档次重排
       return (library ? hits.sort((a, b) => a.rank - b.rank || a.at - b.at) : hits).map(x => x.item);
     }
     if (openFolder) return (catOn ? catOn.items : subOn ? openFolder.items.filter(i => i.tags.includes(subOn)) : openFolder.items).filter(sized);
-    return ordered.filter(i => !i.exact && (!cat || primaryCategory(i.tags) === cat) && (!subOn || i.tags.includes(subOn)) && sized(i));
-  }, [ordered, openFolder, composing, q, cat, subOn, catOn, sizeOn, seriesOf, docs]);
+    return ordered.filter(i => !i.exact && (!cat || catOf(i) === cat) && (!subOn || i.tags.includes(subOn)) && sized(i));
+  }, [ordered, openFolder, composing, q, cat, catOf, subOn, catOn, sizeOn, seriesOf, docs]);
   const blocks = useMemo(() => [list], [list]);
   const batches = useBatches(list.length, [q, cat, subOn, sizeOn, openFolder?.id, composing].join('\n'));
 
@@ -552,8 +554,6 @@ function Viewer({ item: card, title, fullName, prefer, actions, onClose, onStep,
     setToastHost(dialog.current); // 存相册的提示条要渲染进这个模态窗口里
     return () => setToastHost(null);
   }, []);
-  // 图案只占 52 板中间一小块的（星露谷的素材、村民）：打开就放大到它，不用自己点好几次放大；缩小回整板照常
-  useEffect(() => (item.focus && dialog.current ? focusStage(dialog.current, item.grid, item.focus) : undefined), [item.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const stepRef = useRef(onStep);
   stepRef.current = onStep;
   // 隐藏功能：按 F 图纸全屏（信息栏收起），Esc 先退出全屏、再按才关大图。界面上不加按钮
