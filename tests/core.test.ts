@@ -11,7 +11,7 @@ import { cleanMask, dominantBorderMask, plainBackgroundMask, type RgbaImage } fr
 import { chroma } from '../src/core/color';
 import { PALETTE, colorOf, isValidCode, nearest } from '../src/core/palette';
 import { recommendSize, strokeWidth } from '../src/core/recommend';
-import { generatePattern } from '../src/core/pipeline';
+import { generatePattern, trimClear, trimForEnlarge } from '../src/core/pipeline';
 import { allPassed, validateGrid } from '../src/core/validate';
 
 function gridFrom(rows: string[], codes: Record<string, string>): Grid {
@@ -510,6 +510,85 @@ it.each(['small', 'medium', 'large'] as const)('固定 %s 豆板：刚好装下�
   const dark = grid.cells[0];
   expect(dark).not.toBeNull();
   expect(grid.cells.map(code => code === dark)).toEqual(rows.flatMap(row => [...row].map(ch => ch === 'o')));
+});
+
+describe('像素画整数倍放大', () => {
+  // w×h 的像素画：外圈深色描边，里面一只单格的眼睛
+  const sprite = (w: number, h: number) => pixelImage(
+    Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => (x === 0 || y === 0 || x === w - 1 || y === h - 1 || (y === 5 && x > 4 && x < 9) ? 'o' : 's')).join('')),
+    { s: [253, 220, 198], o: [20, 20, 20] });
+  const sizeOf = (g: Grid) => { const b = contentBounds(g)!; return [b.right - b.left + 1, b.bottom - b.top + 1]; };
+  const make = (image: RgbaImage, o: Partial<Parameters<typeof generatePattern>[1]>) => generatePattern({ image, mask: null, pixelArt: true }, { size: 'small', style: 'sticker', ...o });
+
+  it.each([
+    ['small', 37, 33, 1], ['medium', 37, 33, 2], ['large', 37, 33, 2],
+    ['small', 50, 50, 1], ['medium', 50, 50, 1], ['large', 50, 50, 2],
+    ['small', 16, 16, 3], ['large', 16, 16, 6], ['large', 100, 90, 1],
+  ] as const)('%s 豆板放 %i×%i：放大 %i 倍，占豆板一半以上', (size, w, h, k) => {
+    const g = make(sprite(w, h), { size, enlarge: true });
+    expect(sizeOf(g)).toEqual([w * k, h * k]);
+    expect((Math.max(w, h) * k) / SIZES[size].board).toBeGreaterThan(0.5);
+  });
+
+  it('放大后每一格都是原来那格的 k×k，颜色和 1:1 一样', () => {
+    const one = make(sprite(20, 15), {}), big = make(sprite(20, 15), { size: 'large', enlarge: true });
+    const a = contentBounds(one)!, b = contentBounds(big)!;
+    for (let y = 0; y < 75; y++) for (let x = 0; x < 100; x++) {
+      expect(big.cells[(b.top + y) * big.width + b.left + x]).toBe(one.cells[(a.top + Math.floor(y / 5)) * one.width + a.left + Math.floor(x / 5)]);
+    }
+  });
+
+  it('只有一格的颜色：1:1 时并掉，放大后有 4 颗以上就留着', () => {
+    const rows = Array.from({ length: 20 }, (_, y) => Array.from({ length: 20 }, (_, x) => (x === 9 && y === 9 ? 'g' : x < 2 || y < 2 ? 'o' : 's')).join(''));
+    const image = pixelImage(rows, { s: [253, 220, 198], o: [20, 20, 20], g: [40, 130, 50] });
+    expect(legendOf(make(image, {})).length).toBe(2);
+    expect(legendOf(make(image, { enlarge: true })).length).toBe(3);
+  });
+
+  it('自定义宽高也按整数倍，不超出填的范围；不给 enlarge 就 1:1', () => {
+    expect(sizeOf(make(sprite(20, 15), { fit: { w: 70, h: 70 }, enlarge: true }))).toEqual([60, 45]);
+    expect(sizeOf(make(sprite(20, 15), { fit: { w: 200, h: 40 }, size: 'large', enlarge: true }))).toEqual([40, 30]);
+    expect(sizeOf(make(sprite(20, 15), { size: 'large' }))).toEqual([20, 15]);
+  });
+});
+
+describe('裁白底让像素画多放大一倍', () => {
+  // side 格见方的画，中间 w×h 的图案，四周是 bg
+  const padded = (side: number, w: number, h: number, bg: [number, number, number]) => {
+    const x0 = Math.floor((side - w) / 2), y0 = Math.floor((side - h) / 2);
+    return pixelImage(Array.from({ length: side }, (_, y) => Array.from({ length: side }, (_, x) => (x >= x0 && x < x0 + w && y >= y0 && y < y0 + h ? 'o' : 'b')).join('')), { o: [20, 20, 20], b: bg });
+  };
+  const white: [number, number, number] = [254, 254, 254];
+  it('40 格带白底、图案 34 格：78 板裁到能放 2 倍，图案完整留在中间', () => {
+    const image = padded(40, 30, 34, white);
+    const t = trimForEnlarge(image, 78, 78);
+    expect([t.image.width, t.image.height]).toEqual([39, 39]);
+    let dark = 0;
+    for (let i = 0; i < t.image.data.length; i += 4) if (t.image.data[i] < 100) dark++;
+    expect(dark).toBe(30 * 34);
+  });
+  it('裁了也多不出一倍、有颜色的底、图案贴边：原样返回', () => {
+    for (const image of [padded(50, 40, 42, white), padded(40, 30, 34, [250, 233, 188]), padded(40, 30, 34, [20, 20, 60]), padded(40, 40, 34, white)]) {
+      expect(trimForEnlarge(image, 78, 78).image).toBe(image);
+    }
+    const ok = padded(40, 30, 34, white);
+    expect(trimForEnlarge(ok, 52, 52).image).toBe(ok);
+  });
+});
+
+describe('裁掉透明空边', () => {
+  it('没有空边、全透明的原样返回；有空边的只留图案那块', () => {
+    const solid = pixelImage(['rr', 'rr'], { r: [200, 30, 30] });
+    expect(trimClear(solid)).toBe(solid);
+    const empty: RgbaImage = { width: 4, height: 4, data: new Uint8ClampedArray(64) };
+    expect(trimClear(empty)).toBe(empty);
+    const padded: RgbaImage = { width: 5, height: 4, data: new Uint8ClampedArray(80) };
+    padded.data.set([10, 20, 30, 255], (1 * 5 + 2) * 4);
+    padded.data.set([40, 50, 60, 255], (2 * 5 + 3) * 4);
+    const t = trimClear(padded);
+    expect([t.width, t.height]).toEqual([2, 2]);
+    expect([...t.data]).toEqual([10, 20, 30, 255, 0, 0, 0, 0, 0, 0, 0, 0, 40, 50, 60, 255]);
+  });
 });
 
 describe('像素画找色号', () => {

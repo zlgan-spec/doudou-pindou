@@ -57,6 +57,17 @@ describe('入口开不开', () => {
 });
 
 describe('发笔记', () => {
+  it('9.62 起让平台在正文末尾署名；更早的版本、版本问不出来的不传', async () => {
+    for (const [version, want] of [[9620001, 'template2'], [9619999, undefined], [0, undefined]] as const) {
+      full.postNote.mockClear();
+      install(full, version);
+      const m = await load();
+      await m.initSpread();
+      m.afterSaveActions(['data:a'], () => {})[0].run();
+      await vi.waitFor(() => expect(full.postNote).toHaveBeenCalledTimes(1));
+      expect((full.postNote.mock.calls[0][0] as { mentionAuthor?: string }).mentionAuthor).toBe(want);
+    }
+  });
   it('每张图先 writeTempFile 换成路径再传给 postNote，最多 18 张；成功不说「已发布」', async () => {
     install(full);
     const m = await load();
@@ -75,6 +86,19 @@ describe('发笔记', () => {
     expect(arg.mediaInfo.image_resources[0].url).toMatch(/^\/tmp\//);
     expect(said).toEqual([]);
   });
+  it('图可以点的那一刻才取：成品图后画好的也带得上', async () => {
+    install(full);
+    const m = await load();
+    await m.initSpread();
+    expect(m.noteAvailable()).toBe(true);
+    let urls = ['data:sheet'];
+    const action = m.afterSaveActions(() => urls, () => {})[0];
+    urls = ['data:finished', 'data:sheet'];
+    action.run();
+    await new Promise(r => setTimeout(r, 0));
+    expect(full.writeTempFile.mock.calls.map(c => c[0].data)).toEqual(['data:finished', 'data:sheet']);
+    expect((full.postNote.mock.calls[0][0] as { mediaInfo: { image_resources: unknown[] } }).mediaInfo.image_resources).toHaveLength(2);
+  });
   it('拉不起发布页时说原因；用户取消不说', async () => {
     install({ ...full, postNote: () => Promise.reject({ errMsg: 'postNote:fail no permission' }) });
     const m = await load();
@@ -90,5 +114,153 @@ describe('发笔记', () => {
     m2.afterSaveActions(['data:x'], t => said2.push(t))[0].run();
     await new Promise(r => setTimeout(r, 0));
     expect(said2).toEqual([]);
+  });
+});
+
+describe('存相册后说的话和发笔记带的图', () => {
+  const album = () => import('../src/platform/xhs/album');
+  const withAlbum = (extra: Fake = {}) => ({ ...full, saveImageToPhotosAlbum: vi.fn(() => Promise.resolve({})), ...extra });
+
+  it('发笔记的顺序：成品图在前、图纸在后；存的是哪一种都一样', async () => {
+    const { noteImages } = await album();
+    const now = (fn: () => void) => fn();
+    expect(noteImages(['sheet'], { kind: 'sheet', other: () => ['finished'] }, now)()).toEqual(['finished', 'sheet']);
+    expect(noteImages(['finished'], { kind: 'finished', other: () => ['overview', 'A1', 'A2'] }, now)()).toEqual(['finished', 'overview', 'A1', 'A2']);
+    expect(noteImages(['overview', 'A1'], { kind: 'sheet', other: () => ['finished'] }, now)()).toEqual(['finished', 'overview', 'A1']);
+  });
+
+  it('另一种图还没画好（或画不出来）就只发存的那几张，不等', async () => {
+    const { noteImages } = await album();
+    let run: (() => void) | null = null;
+    const get = noteImages(['sheet'], { kind: 'sheet', other: () => ['finished'] }, fn => { run = fn; });
+    expect(get()).toEqual(['sheet']);
+    run!();
+    expect(get()).toEqual(['finished', 'sheet']);
+    expect(noteImages(['sheet'], { kind: 'sheet', other: () => { throw new Error('画布没了'); } }, fn => fn())()).toEqual(['sheet']);
+    expect(noteImages(['a', 'b'], {})()).toEqual(['a', 'b']);
+  });
+
+  it('提示条写清存了什么：成品图 / 图纸；没说哪种、存了多张的照旧', async () => {
+    install(withAlbum());
+    const m = await load();
+    await m.initSpread();
+    const { saveDataUrls, onAlbumNote } = await album();
+    const said: string[] = [];
+    const off = onAlbumNote(n => said.push(n.text));
+    expect(await saveDataUrls(['data:a'], { kind: 'finished' })).toBe(1);
+    expect(await saveDataUrls(['data:a'], { kind: 'sheet' })).toBe(1);
+    expect(await saveDataUrls(['data:a'])).toBe(1);
+    expect(await saveDataUrls(['data:a', 'data:b'], { kind: 'sheet' })).toBe(2);
+    expect(said).toEqual(['成品图已存到相册', '图纸已存到相册', '已保存到相册', '已保存 2 张到相册']);
+    off();
+  });
+
+  it('存成功后点「发笔记」：成品图是存完才画的，不在保存那次点击里画', async () => {
+    vi.useFakeTimers();
+    const tool = withAlbum();
+    install(tool);
+    const m = await load();
+    await m.initSpread();
+    const { saveDataUrls, onAlbumNote } = await album();
+    const other = vi.fn(() => ['data:finished']);
+    let actions: { label: string; run: () => void }[] = [];
+    const off = onAlbumNote(n => { actions = n.actions ?? []; });
+    const saving = saveDataUrls(['data:sheet'], { kind: 'sheet', other });
+    expect(other).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await saving).toBe(1);
+    expect(other).not.toHaveBeenCalled();
+    expect(actions.map(a => a.label)).toEqual(['发笔记']);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(other).toHaveBeenCalledTimes(1);
+    tool.writeTempFile.mockClear();
+    actions[0].run();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(tool.writeTempFile.mock.calls.map(c => c[0].data)).toEqual(['data:finished', 'data:sheet']);
+    off();
+    vi.useRealTimers();
+  });
+
+  describe('相册不回话', () => {
+    const never = () => new Promise<never>(() => {});
+
+    it.each([
+      ['写临时文件不回话', { writeTempFile: vi.fn(never) }],
+      ['存相册不回话', { saveImageToPhotosAlbum: vi.fn(never) }],
+    ])('%s：15 秒后不再等，返回 0 张，说一句「相册没有回应」（大图的按钮才恢复得了）', async (_name, broken) => {
+      vi.useFakeTimers();
+      install(withAlbum(broken));
+      const { saveDataUrls, onAlbumNote, ALBUM_STUCK, ALBUM_WAIT_MS } = await album();
+      const said: string[] = [];
+      const off = onAlbumNote(n => said.push(n.text));
+      let result: number | null = null;
+      void saveDataUrls(['data:a'], { kind: 'sheet' }).then(n => { result = n; });
+      await vi.advanceTimersByTimeAsync(ALBUM_WAIT_MS - 1);
+      expect(result).toBeNull();
+      expect(said).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(result).toBe(0);
+      expect(said).toEqual([ALBUM_STUCK]);
+      off();
+      vi.useRealTimers();
+    });
+
+    it('预览窗用的 saveImages：返回 stuck，自己不弹提示条（预览窗里有一行字）', async () => {
+      vi.useFakeTimers();
+      install(withAlbum({ saveImageToPhotosAlbum: vi.fn(never) }));
+      const { saveImages, onAlbumNote, ALBUM_WAIT_MS } = await album();
+      const said: string[] = [];
+      const off = onAlbumNote(n => said.push(n.text));
+      const saving = saveImages(['data:a']);
+      await vi.advanceTimersByTimeAsync(ALBUM_WAIT_MS);
+      expect(await saving).toEqual({ saved: 0, stuck: true });
+      expect(said).toEqual([]);
+      off();
+      vi.useRealTimers();
+    });
+
+    it('不再等之后平台才回话：照样说存好了', async () => {
+      vi.useFakeTimers();
+      let answer: (() => void) | null = null;
+      install(withAlbum({ saveImageToPhotosAlbum: vi.fn(() => new Promise(resolve => { answer = () => resolve({}); })) }));
+      const { saveDataUrls, onAlbumNote, ALBUM_STUCK, ALBUM_WAIT_MS } = await album();
+      const said: string[] = [];
+      const off = onAlbumNote(n => said.push(n.text));
+      const saving = saveDataUrls(['data:a'], { kind: 'sheet' });
+      await vi.advanceTimersByTimeAsync(ALBUM_WAIT_MS);
+      expect(await saving).toBe(0);
+      answer!();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(said).toEqual([ALBUM_STUCK, '图纸已存到相册']);
+      off();
+      vi.useRealTimers();
+    });
+
+    it('张数多、每张都慢但都在动：不算没回应，全部存完', async () => {
+      vi.useFakeTimers();
+      const slow = () => new Promise(resolve => { setTimeout(() => resolve({}), 9000); });
+      install(withAlbum({ saveImageToPhotosAlbum: vi.fn(slow) }));
+      const { saveDataUrls, onAlbumNote } = await album();
+      const said: string[] = [];
+      const off = onAlbumNote(n => said.push(n.text));
+      const saving = saveDataUrls(['data:a', 'data:b', 'data:c']);
+      await vi.advanceTimersByTimeAsync(27000);
+      expect(await saving).toBe(3);
+      expect(said).toEqual(['已保存 3 张到相册']);
+      off();
+      vi.useRealTimers();
+    });
+
+    it('没有存相册接口：马上返回 0 张，说存不了', async () => {
+      const { saveImageToPhotosAlbum: _s, ...rest } = withAlbum();
+      void _s;
+      install(rest);
+      const { saveDataUrls, onAlbumNote, NO_ALBUM } = await album();
+      const said: string[] = [];
+      const off = onAlbumNote(n => said.push(n.text));
+      expect(await saveDataUrls(['data:a'])).toBe(0);
+      expect(said).toEqual([NO_ALBUM]);
+      off();
+    });
   });
 });

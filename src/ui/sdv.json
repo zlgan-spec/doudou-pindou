@@ -1,0 +1,657 @@
+{
+  "hub": {"id": "sdv", "name": "星露谷物语", "replaces": ["sdv-people", "sdv-creatures", "sdv-items"], "oldRoutes": {"sdv-people": "villager", "sdv-creatures": "animal", "sdv-items": "gear"}, "cover": ["sdv-wild-03-2", "sdv-farm-01-3", "sdv-haley"], "note": "", "aliases": ["stardew", "stardew valley", "sdv", "星露谷", "星露谷物语"]},
+  "cats": [
+    {"id": "pick", "name": "精选", "default": true},
+    {"id": "villager", "name": "村民"},
+    {"id": "animal", "name": "动物伙伴", "sheetOrder": ["sdv-farm-", "sdv-product-", "sdv-pet-", "sdv-wild-"]},
+    {"id": "fish", "name": "钓鱼图鉴"},
+    {"id": "crop", "name": "农作物"},
+    {"id": "monster", "name": "怪物"},
+    {"id": "gear", "name": "工具武器"},
+    {"id": "board", "name": "整板"}
+  ],
+  "picks": ["sdv-wild-03-2", "sdv-farm-01-3", "sdv-farm-01-4", "sdv-farm-02-1", "sdv-farm-03-3", "sdv-pet-01-1", "sdv-wild-01", "sdv-haley", "sdv-penny", "sdv-emily", "sdv-alex", "sdv-krobus", "sdv-jas", "sdv-fish-06-1", "sdv-fish-05-3", "sdv-crop-03-5", "sdv-crop-05-3", "sdv-crop-09-1", "sdv-crop-07-5", "sdv-monster-11-4", "sdv-weapon-05-3"],
+  "sheets": [
+    {"id": "sdv-alex", "cat": "villager", "short": "亚历克斯", "single": true, "alias": ["alex"]},
+    {"id": "sdv-elliott", "cat": "villager", "short": "艾利欧特", "single": true, "alias": ["elliott"]},
+    {"id": "sdv-harvey", "cat": "villager", "short": "哈维", "single": true, "alias": ["harvey"]},
+    {"id": "sdv-sam", "cat": "villager", "short": "山姆", "single": true, "alias": ["sam"]},
+    {"id": "sdv-sebastian", "cat": "villager", "short": "塞巴斯蒂安", "single": true, "alias": ["sebastian"]},
+    {"id": "sdv-shane", "cat": "villager", "short": "谢恩", "single": true, "alias": ["shane"]},
+    {"id": "sdv-abigail", "cat": "villager", "short": "阿比盖尔", "single": true, "alias": ["abigail"]},
+    {"id": "sdv-emily", "cat": "villager", "short": "艾米丽", "single": true, "alias": ["emily"]},
+    {"id": "sdv-haley", "cat": "villager", "short": "海莉", "single": true, "alias": ["haley"]},
+    {"id": "sdv-leah", "cat": "villager", "short": "莉亚", "single": true, "alias": ["leah"]},
+    {"id": "sdv-maru", "cat": "villager", "short": "玛鲁", "single": true, "alias": ["maru"]},
+    {"id": "sdv-penny", "cat": "villager", "short": "潘妮", "single": true, "alias": ["penny"]},
+    {"id": "sdv-caroline", "cat": "villager", "short": "卡洛琳", "single": true, "alias": ["caroline"]},
+    {"id": "sdv-clint", "cat": "villager", "short": "克林特", "single": true, "alias": ["clint"]},
+    {"id": "sdv-demetrius", "cat": "villager", "short": "德米特里厄斯", "single": true, "alias": ["demetrius"]},
+    {"id": "sdv-evelyn", "cat": "villager", "short": "艾芙琳", "single": true, "alias": ["evelyn"]},
+    {"id": "sdv-george", "cat": "villager", "short": "乔治", "single": true, "alias": ["george"]},
+    {"id": "sdv-gus", "cat": "villager", "short": "格斯", "single": true, "alias": ["gus"]},
+    {"id": "sdv-jodi", "cat": "villager", "short": "乔迪", "single": true, "alias": ["jodi"]},
+    {"id": "sdv-kent", "cat": "villager", "short": "肯特", "single": true, "alias": ["kent"]},
+    {"id": "sdv-lewis", "cat": "villager", "short": "刘易斯", "single": true, "alias": ["lewis", "镇长"]},
+    {"id": "sdv-linus", "cat": "villager", "short": "莱纳斯", "single": true, "alias": ["linus"]},
+    {"id": "sdv-marnie", "cat": "villager", "short": "玛妮", "single": true, "alias": ["marnie"]},
+    {"id": "sdv-pam", "cat": "villager", "short": "潘姆", "single": true, "alias": ["pam"]},
+    {"id": "sdv-pierre", "cat": "villager", "short": "皮埃尔", "single": true, "alias": ["pierre"]},
+    {"id": "sdv-robin", "cat": "villager", "short": "罗宾", "single": true, "alias": ["robin"]},
+    {"id": "sdv-sandy", "cat": "villager", "short": "桑迪", "single": true, "alias": ["sandy"]},
+    {"id": "sdv-willy", "cat": "villager", "short": "威利", "single": true, "alias": ["willy"]},
+    {"id": "sdv-wizard", "cat": "villager", "short": "法师", "single": true, "alias": ["wizard", "巫师"]},
+    {"id": "sdv-jas", "cat": "villager", "short": "贾斯", "single": true, "alias": ["jas"]},
+    {"id": "sdv-vincent", "cat": "villager", "short": "文森特", "single": true, "alias": ["vincent"]},
+    {"id": "sdv-leo", "cat": "villager", "short": "雷欧", "single": true, "alias": ["leo"]},
+    {"id": "sdv-dwarf", "cat": "villager", "short": "矮人", "single": true, "alias": ["dwarf"]},
+    {"id": "sdv-krobus", "cat": "villager", "short": "科罗布斯", "single": true, "alias": ["krobus", "影子人"]},
+    {"id": "sdv-baby", "cat": "villager", "short": "婴儿", "single": true},
+    {"id": "sdv-baby-dark", "cat": "villager", "short": "婴儿（深肤色）", "single": true},
+    {"id": "sdv-toddler-girl", "cat": "villager", "short": "幼儿女", "single": true},
+    {"id": "sdv-toddler-girl-dark", "cat": "villager", "short": "幼儿女（深肤色）", "single": true},
+    {"id": "sdv-toddler-boy", "cat": "villager", "short": "幼儿男", "single": true},
+    {"id": "sdv-toddler-boy-dark", "cat": "villager", "short": "幼儿男（深肤色）", "single": true},
+    {"id": "sdv-krobus-trenchcoat", "cat": "villager", "short": "风衣科罗布斯", "single": true},
+    {"id": "sdv-mr-qi", "cat": "villager", "short": "齐先生", "single": true, "alias": ["mr. qi", "mr qi"]},
+    {"id": "sdv-gunther", "cat": "villager", "short": "冈瑟", "single": true, "alias": ["gunther"]},
+    {"id": "sdv-marlon", "cat": "villager", "short": "马龙", "single": true, "alias": ["marlon"]},
+    {"id": "sdv-morris", "cat": "villager", "short": "莫里斯", "single": true, "alias": ["morris"]},
+    {"id": "sdv-governor", "cat": "villager", "short": "州长", "single": true},
+    {"id": "sdv-bouncer", "cat": "villager", "short": "门卫", "single": true},
+    {"id": "sdv-henchman", "cat": "villager", "short": "仆从", "single": true},
+    {"id": "sdv-birdie", "cat": "villager", "short": "Birdie", "single": true, "alias": ["birdie"]},
+    {"id": "sdv-fizz", "cat": "villager", "short": "菲兹", "single": true, "alias": ["fizz"]},
+    {"id": "sdv-old-mariner", "cat": "villager", "short": "老水手", "single": true},
+    {"id": "sdv-marcello", "cat": "villager", "short": "马塞洛", "single": true},
+    {"id": "sdv-wildlife-trader", "cat": "villager", "short": "野生动物商", "single": true},
+    {"id": "sdv-leah-ex-boyfriend", "cat": "villager", "short": "莉亚前男友", "single": true},
+    {"id": "sdv-leah-ex-girlfriend", "cat": "villager", "short": "莉亚前女友", "single": true},
+    {"id": "sdv-robot", "cat": "villager", "short": "机器人", "single": true},
+    {"id": "sdv-krobus-crow", "cat": "villager", "short": "乌鸦科罗布斯", "single": true},
+    {"id": "sdv-fish-01", "cat": "fish", "short": "鱼 1", "items": [
+      {"id": "sdv-fish-01-1", "name": "传说之鱼", "box": [0, 0, 16, 16]},
+      {"id": "sdv-fish-01-2", "name": "传说之鱼二代", "box": [18, 0, 16, 16]},
+      {"id": "sdv-fish-01-3", "name": "冰川鱼", "box": [0, 18, 16, 15]},
+      {"id": "sdv-fish-01-4", "name": "冰柱鱼", "box": [18, 18, 15, 15]},
+      {"id": "sdv-fish-01-5", "name": "午夜鱿鱼", "box": [9, 35, 16, 16]}
+    ]},
+    {"id": "sdv-fish-02", "cat": "fish", "short": "鱼 2", "items": [
+      {"id": "sdv-fish-02-1", "name": "午夜鲤鱼", "box": [0, 0, 16, 16]},
+      {"id": "sdv-fish-02-2", "name": "变种鲤鱼", "box": [18, 2, 16, 14]},
+      {"id": "sdv-fish-02-3", "name": "史莱姆鱼", "box": [0, 19, 16, 15]},
+      {"id": "sdv-fish-02-4", "name": "大嘴鲈鱼", "box": [18, 18, 16, 16]},
+      {"id": "sdv-fish-02-5", "name": "大头鱼", "box": [9, 36, 15, 14]}
+    ]},
+    {"id": "sdv-fish-03", "cat": "fish", "short": "鱼 3", "items": [
+      {"id": "sdv-fish-03-1", "name": "大比目鱼", "box": [0, 1, 15, 15]},
+      {"id": "sdv-fish-03-2", "name": "大海参", "box": [17, 0, 16, 16]},
+      {"id": "sdv-fish-03-3", "name": "大眼鱼", "box": [35, 0, 16, 16]},
+      {"id": "sdv-fish-03-4", "name": "太阳鱼", "box": [9, 19, 15, 15]},
+      {"id": "sdv-fish-03-5", "name": "小冰川鱼", "box": [26, 18, 16, 16]}
+    ]},
+    {"id": "sdv-fish-04", "cat": "fish", "short": "鱼 4", "items": [
+      {"id": "sdv-fish-04-1", "name": "小嘴鲈鱼", "box": [0, 2, 14, 14]},
+      {"id": "sdv-fish-04-2", "name": "小龙虾", "box": [16, 0, 16, 16]},
+      {"id": "sdv-fish-04-3", "name": "岩浆鳗鱼", "box": [34, 0, 16, 16]},
+      {"id": "sdv-fish-04-4", "name": "幽灵鱼", "box": [8, 18, 16, 16]},
+      {"id": "sdv-fish-04-5", "name": "放射性鲤鱼", "box": [26, 19, 16, 15]}
+    ]},
+    {"id": "sdv-fish-05", "cat": "fish", "short": "鱼 5", "items": [
+      {"id": "sdv-fish-05-1", "name": "木跃鱼", "box": [0, 1, 15, 15]},
+      {"id": "sdv-fish-05-2", "name": "比目鱼", "box": [17, 0, 16, 16]},
+      {"id": "sdv-fish-05-3", "name": "水滴鱼", "box": [0, 18, 16, 16], "alias": ["blobfish"]},
+      {"id": "sdv-fish-05-4", "name": "沙丁鱼", "box": [18, 21, 14, 13]},
+      {"id": "sdv-fish-05-5", "name": "沙鱼", "box": [2, 36, 14, 14]},
+      {"id": "sdv-fish-05-6", "name": "河凝胶", "box": [18, 36, 12, 14]}
+    ]},
+    {"id": "sdv-fish-06", "cat": "fish", "short": "鱼 6", "items": [
+      {"id": "sdv-fish-06-1", "name": "河豚", "box": [0, 0, 16, 16], "alias": ["pufferfish"]},
+      {"id": "sdv-fish-06-2", "name": "河鲈", "box": [18, 0, 16, 16]},
+      {"id": "sdv-fish-06-3", "name": "洞穴凝胶", "box": [36, 2, 12, 14]},
+      {"id": "sdv-fish-06-4", "name": "海凝胶", "box": [3, 20, 12, 14]},
+      {"id": "sdv-fish-06-5", "name": "海参", "box": [17, 18, 16, 16]},
+      {"id": "sdv-fish-06-6", "name": "牡蛎", "box": [35, 23, 10, 11]}
+    ]},
+    {"id": "sdv-fish-07", "cat": "fish", "short": "鱼 7", "items": [
+      {"id": "sdv-fish-07-1", "name": "狗鱼", "box": [1, 0, 16, 16]},
+      {"id": "sdv-fish-07-2", "name": "狮子鱼", "box": [19, 0, 16, 16]},
+      {"id": "sdv-fish-07-3", "name": "玉黍螺", "box": [37, 4, 10, 12]},
+      {"id": "sdv-fish-07-4", "name": "石鱼", "box": [0, 21, 16, 13]},
+      {"id": "sdv-fish-07-5", "name": "章鱼", "box": [18, 18, 16, 16]},
+      {"id": "sdv-fish-07-6", "name": "红鲷鱼", "box": [36, 22, 12, 12]}
+    ]},
+    {"id": "sdv-fish-08", "cat": "fish", "short": "鱼 8", "items": [
+      {"id": "sdv-fish-08-1", "name": "红鲻鱼", "box": [0, 1, 15, 15]},
+      {"id": "sdv-fish-08-2", "name": "绯红鱼", "box": [17, 0, 16, 16]},
+      {"id": "sdv-fish-08-3", "name": "绯红鱼之子", "box": [0, 18, 16, 16]},
+      {"id": "sdv-fish-08-4", "name": "罗非鱼", "box": [18, 19, 15, 15]},
+      {"id": "sdv-fish-08-5", "name": "蓝铁饼鱼", "box": [8, 36, 16, 14]}
+    ]},
+    {"id": "sdv-fish-09", "cat": "fish", "short": "鱼 9", "items": [
+      {"id": "sdv-fish-09-1", "name": "虎纹鳟鱼", "box": [0, 0, 15, 16]},
+      {"id": "sdv-fish-09-2", "name": "虚空鲑鱼", "box": [17, 0, 16, 16]},
+      {"id": "sdv-fish-09-3", "name": "虹鳟鱼", "box": [35, 0, 15, 16]},
+      {"id": "sdv-fish-09-4", "name": "虾", "box": [4, 20, 14, 14]},
+      {"id": "sdv-fish-09-5", "name": "虾虎鱼", "box": [20, 18, 16, 16]},
+      {"id": "sdv-fish-09-6", "name": "蚌", "box": [38, 26, 8, 8]}
+    ]},
+    {"id": "sdv-fish-10", "cat": "fish", "short": "鱼 10", "items": [
+      {"id": "sdv-fish-10-1", "name": "蛇齿单线鱼", "box": [1, 0, 16, 16]},
+      {"id": "sdv-fish-10-2", "name": "蛤", "box": [19, 2, 13, 14]},
+      {"id": "sdv-fish-10-3", "name": "蜗牛", "box": [2, 24, 12, 10]},
+      {"id": "sdv-fish-10-4", "name": "蝎鲤鱼", "box": [16, 18, 16, 16]},
+      {"id": "sdv-fish-10-5", "name": "螃蟹", "box": [0, 36, 16, 16]},
+      {"id": "sdv-fish-10-6", "name": "西鲱", "box": [18, 36, 16, 16]}
+    ]},
+    {"id": "sdv-fish-11", "cat": "fish", "short": "鱼 11", "items": [
+      {"id": "sdv-fish-11-1", "name": "金枪鱼", "box": [0, 0, 16, 16]},
+      {"id": "sdv-fish-11-2", "name": "雌鮟鱇鱼", "box": [18, 3, 16, 13]},
+      {"id": "sdv-fish-11-3", "name": "青花鱼", "box": [0, 18, 16, 16]},
+      {"id": "sdv-fish-11-4", "name": "鬼鱼", "box": [18, 19, 15, 15]},
+      {"id": "sdv-fish-11-5", "name": "鮟鱇鱼", "box": [0, 40, 16, 12]},
+      {"id": "sdv-fish-11-6", "name": "鱿鱼", "box": [18, 36, 16, 16]}
+    ]},
+    {"id": "sdv-fish-12", "cat": "fish", "short": "鱼 12", "items": [
+      {"id": "sdv-fish-12-1", "name": "鲑鱼", "box": [0, 0, 15, 16]},
+      {"id": "sdv-fish-12-2", "name": "鲟鱼", "box": [17, 1, 16, 15]},
+      {"id": "sdv-fish-12-3", "name": "鲢鱼", "box": [35, 1, 15, 15]},
+      {"id": "sdv-fish-12-4", "name": "鲤鱼", "box": [0, 18, 16, 16]},
+      {"id": "sdv-fish-12-5", "name": "鲱鱼", "box": [18, 20, 14, 14]},
+      {"id": "sdv-fish-12-6", "name": "鲶鱼", "box": [34, 18, 16, 16]}
+    ]},
+    {"id": "sdv-fish-13", "cat": "fish", "short": "鱼 13", "items": [
+      {"id": "sdv-fish-13-1", "name": "鲷鱼", "box": [0, 0, 15, 15]},
+      {"id": "sdv-fish-13-2", "name": "鳀鱼", "box": [17, 2, 14, 13]},
+      {"id": "sdv-fish-13-3", "name": "鳗鱼", "box": [0, 17, 16, 16]},
+      {"id": "sdv-fish-13-4", "name": "鸟蛤", "box": [18, 20, 12, 13]}
+    ]},
+    {"id": "sdv-fish-14", "cat": "fish", "short": "鱼 14", "items": [
+      {"id": "sdv-fish-14-1", "name": "麻哈脂鲤", "box": [0, 0, 16, 16]},
+      {"id": "sdv-fish-14-2", "name": "黄貂鱼", "box": [18, 0, 16, 16]},
+      {"id": "sdv-fish-14-3", "name": "龙虾", "box": [9, 18, 16, 16]}
+    ]},
+    {"id": "sdv-pet-01", "cat": "animal", "short": "猫", "items": [
+      {"id": "sdv-pet-01-1", "name": "橘猫", "box": [0, 0, 21, 17], "alias": ["猫1"]},
+      {"id": "sdv-pet-01-2", "name": "灰猫", "box": [23, 0, 22, 17], "alias": ["猫2"]},
+      {"id": "sdv-pet-01-3", "name": "黄猫", "box": [0, 19, 22, 18], "alias": ["猫3"]},
+      {"id": "sdv-pet-01-4", "name": "白猫", "box": [24, 20, 22, 17], "alias": ["猫4"]},
+      {"id": "sdv-pet-01-5", "name": "黑猫", "box": [0, 39, 22, 17], "alias": ["猫5"]},
+      {"id": "sdv-pet-01-6", "name": "紫猫", "box": [24, 39, 22, 17], "alias": ["猫6"]}
+    ]},
+    {"id": "sdv-pet-02", "cat": "animal", "short": "狗", "items": [
+      {"id": "sdv-pet-02-1", "name": "黄狗", "box": [0, 2, 23, 20], "alias": ["狗1"]},
+      {"id": "sdv-pet-02-2", "name": "狼狗", "box": [25, 0, 26, 22], "alias": ["狗2"]},
+      {"id": "sdv-pet-02-3", "name": "奶油狗", "box": [0, 27, 25, 17], "alias": ["狗3"]},
+      {"id": "sdv-pet-02-4", "name": "黑白狗", "box": [27, 24, 25, 20], "alias": ["狗4"]},
+      {"id": "sdv-pet-02-5", "name": "棕狗", "box": [1, 46, 25, 20], "alias": ["狗5"]},
+      {"id": "sdv-pet-02-6", "name": "紫狗", "box": [28, 46, 23, 20], "alias": ["狗6"]}
+    ]},
+    {"id": "sdv-pet-03", "cat": "animal", "short": "乌龟和马", "items": [
+      {"id": "sdv-pet-03-1", "name": "绿乌龟", "box": [0, 0, 22, 14], "alias": ["乌龟1"]},
+      {"id": "sdv-pet-03-2", "name": "紫乌龟", "box": [24, 0, 22, 14], "alias": ["乌龟2"]},
+      {"id": "sdv-pet-03-3", "name": "马", "box": [9, 16, 27, 23], "alias": ["horse"]}
+    ]},
+    {"id": "sdv-farm-01", "cat": "animal", "short": "鸡 1", "items": [
+      {"id": "sdv-farm-01-1", "name": "棕色母鸡", "box": [0, 0, 16, 16], "alias": ["chicken", "棕鸡"]},
+      {"id": "sdv-farm-01-2", "name": "小棕鸡", "box": [18, 7, 9, 9]},
+      {"id": "sdv-farm-01-3", "name": "白色母鸡", "box": [0, 18, 16, 16], "alias": ["chicken", "白鸡"]},
+      {"id": "sdv-farm-01-4", "name": "小白鸡", "box": [18, 26, 9, 8]}
+    ]},
+    {"id": "sdv-farm-02", "cat": "animal", "short": "鸡 2", "items": [
+      {"id": "sdv-farm-02-1", "name": "蓝色母鸡", "box": [0, 0, 16, 16], "alias": ["chicken", "蓝鸡"]},
+      {"id": "sdv-farm-02-2", "name": "小蓝鸡", "box": [18, 6, 9, 10]},
+      {"id": "sdv-farm-02-3", "name": "虚空母鸡", "box": [0, 18, 16, 16], "alias": ["void chicken", "黑鸡"]},
+      {"id": "sdv-farm-02-4", "name": "小虚空鸡", "box": [18, 25, 9, 9]}
+    ]},
+    {"id": "sdv-farm-03", "cat": "animal", "short": "鸡鸭恐龙", "items": [
+      {"id": "sdv-farm-03-1", "name": "金色母鸡", "box": [1, 0, 16, 16], "alias": ["金鸡"]},
+      {"id": "sdv-farm-03-2", "name": "小金鸡", "box": [19, 8, 9, 8]},
+      {"id": "sdv-farm-03-3", "name": "鸭子", "box": [0, 18, 16, 15], "alias": ["duck"]},
+      {"id": "sdv-farm-03-4", "name": "恐龙", "box": [18, 18, 12, 15]}
+    ]},
+    {"id": "sdv-farm-04", "cat": "animal", "short": "奶牛", "items": [
+      {"id": "sdv-farm-04-1", "name": "棕色奶牛", "box": [0, 0, 30, 22]},
+      {"id": "sdv-farm-04-2", "name": "小棕牛", "box": [32, 4, 27, 18]},
+      {"id": "sdv-farm-04-3", "name": "白色奶牛", "box": [0, 24, 30, 22]},
+      {"id": "sdv-farm-04-4", "name": "小白牛", "box": [32, 28, 27, 18]}
+    ]},
+    {"id": "sdv-farm-05", "cat": "animal", "short": "绵羊", "items": [
+      {"id": "sdv-farm-05-1", "name": "绵羊", "box": [0, 0, 27, 22]},
+      {"id": "sdv-farm-05-2", "name": "剪毛后的绵羊", "box": [29, 3, 26, 19]},
+      {"id": "sdv-farm-05-3", "name": "小绵羊", "box": [14, 24, 26, 18]}
+    ]},
+    {"id": "sdv-farm-06", "cat": "animal", "short": "山羊和猪", "items": [
+      {"id": "sdv-farm-06-1", "name": "山羊", "box": [4, 0, 28, 24]},
+      {"id": "sdv-farm-06-2", "name": "小山羊", "box": [34, 4, 26, 20]},
+      {"id": "sdv-farm-06-3", "name": "猪", "box": [0, 26, 31, 21], "alias": ["pig"]},
+      {"id": "sdv-farm-06-4", "name": "小猪", "box": [33, 27, 31, 20]}
+    ]},
+    {"id": "sdv-farm-07", "cat": "animal", "short": "兔子鸵鸟", "items": [
+      {"id": "sdv-farm-07-1", "name": "兔子", "box": [9, 0, 16, 16], "alias": ["rabbit"]},
+      {"id": "sdv-farm-07-2", "name": "小兔", "box": [27, 3, 14, 13]},
+      {"id": "sdv-farm-07-3", "name": "鸵鸟", "box": [0, 18, 31, 32]},
+      {"id": "sdv-farm-07-4", "name": "小鸵鸟", "box": [33, 31, 18, 19]}
+    ]},
+    {"id": "sdv-product-01", "cat": "animal", "short": "棕鸡和蛋", "items": [
+      {"id": "sdv-product-01-1", "name": "棕色鸡蛋", "box": [0, 8, 6, 8]},
+      {"id": "sdv-product-01-2", "name": "棕色母鸡", "box": [10, 0, 16, 16], "alias": ["chicken", "棕鸡"], "dupOf": "sdv-farm-01-1"}
+    ]},
+    {"id": "sdv-product-02", "cat": "animal", "short": "白鸡和蛋", "items": [
+      {"id": "sdv-product-02-1", "name": "白色鸡蛋", "box": [0, 8, 6, 8]},
+      {"id": "sdv-product-02-2", "name": "白色母鸡", "box": [10, 0, 16, 16], "alias": ["chicken", "白鸡"], "dupOf": "sdv-farm-01-3"}
+    ]},
+    {"id": "sdv-product-03", "cat": "animal", "short": "蓝鸡和蛋", "items": [
+      {"id": "sdv-product-03-1", "name": "大鸡蛋", "box": [0, 6, 8, 10]},
+      {"id": "sdv-product-03-2", "name": "蓝色母鸡", "box": [12, 0, 16, 16], "alias": ["chicken", "蓝鸡"], "dupOf": "sdv-farm-02-1"}
+    ]},
+    {"id": "sdv-product-04", "cat": "animal", "short": "虚空鸡和蛋", "items": [
+      {"id": "sdv-product-04-1", "name": "虚空蛋", "box": [0, 6, 8, 10]},
+      {"id": "sdv-product-04-2", "name": "虚空母鸡", "box": [12, 0, 16, 16], "alias": ["void chicken", "黑鸡"], "dupOf": "sdv-farm-02-3"}
+    ]},
+    {"id": "sdv-product-05", "cat": "animal", "short": "金鸡和蛋", "items": [
+      {"id": "sdv-product-05-1", "name": "金蛋", "box": [0, 7, 7, 9]},
+      {"id": "sdv-product-05-2", "name": "金色母鸡", "box": [11, 0, 16, 16], "alias": ["金鸡"], "dupOf": "sdv-farm-03-1"}
+    ]},
+    {"id": "sdv-product-06", "cat": "animal", "short": "鸭子和蛋", "items": [
+      {"id": "sdv-product-06-1", "name": "鸭蛋", "box": [0, 0, 6, 8]},
+      {"id": "sdv-product-06-2", "name": "鸭毛", "box": [0, 10, 13, 16]},
+      {"id": "sdv-product-06-3", "name": "鸭子", "box": [17, 11, 16, 15], "alias": ["duck"], "dupOf": "sdv-farm-03-3"}
+    ]},
+    {"id": "sdv-product-07", "cat": "animal", "short": "恐龙和蛋", "items": [
+      {"id": "sdv-product-07-1", "name": "恐龙蛋", "box": [0, 0, 14, 15]},
+      {"id": "sdv-product-07-2", "name": "恐龙", "box": [18, 0, 12, 15], "dupOf": "sdv-farm-03-4"}
+    ]},
+    {"id": "sdv-product-08", "cat": "animal", "short": "兔子和毛", "items": [
+      {"id": "sdv-product-08-1", "name": "动物毛", "box": [0, 0, 14, 14], "alias": ["羊毛", "兔毛"]},
+      {"id": "sdv-product-08-2", "name": "兔子的脚", "box": [0, 16, 15, 11]},
+      {"id": "sdv-product-08-3", "name": "兔子", "box": [19, 11, 16, 16], "alias": ["rabbit"], "dupOf": "sdv-farm-07-1"}
+    ]},
+    {"id": "sdv-product-09", "cat": "animal", "short": "棕牛和奶", "items": [
+      {"id": "sdv-product-09-1", "name": "牛奶", "box": [0, 0, 10, 16]},
+      {"id": "sdv-product-09-2", "name": "大壶牛奶", "box": [0, 18, 13, 16]},
+      {"id": "sdv-product-09-3", "name": "棕色奶牛", "box": [17, 11, 30, 22], "dupOf": "sdv-farm-04-1"}
+    ]},
+    {"id": "sdv-product-10", "cat": "animal", "short": "白牛和奶", "items": [
+      {"id": "sdv-product-10-1", "name": "牛奶", "box": [0, 0, 10, 16], "dupOf": "sdv-product-09-1"},
+      {"id": "sdv-product-10-2", "name": "大壶牛奶", "box": [0, 18, 13, 16], "dupOf": "sdv-product-09-2"},
+      {"id": "sdv-product-10-3", "name": "白色奶牛", "box": [17, 11, 30, 22], "dupOf": "sdv-farm-04-3"}
+    ]},
+    {"id": "sdv-product-11", "cat": "animal", "short": "山羊和奶", "items": [
+      {"id": "sdv-product-11-1", "name": "羊奶", "box": [0, 0, 10, 15]},
+      {"id": "sdv-product-11-2", "name": "大瓶羊奶", "box": [0, 17, 15, 16]},
+      {"id": "sdv-product-11-3", "name": "山羊", "box": [19, 8, 28, 24], "dupOf": "sdv-farm-06-1"}
+    ]},
+    {"id": "sdv-product-12", "cat": "animal", "short": "绵羊和毛", "items": [
+      {"id": "sdv-product-12-1", "name": "动物毛", "box": [0, 9, 14, 14], "alias": ["羊毛", "兔毛"], "dupOf": "sdv-product-08-1"},
+      {"id": "sdv-product-12-2", "name": "绵羊", "box": [18, 0, 27, 22], "dupOf": "sdv-farm-05-1"}
+    ]},
+    {"id": "sdv-product-13", "cat": "animal", "short": "猪和松露", "items": [
+      {"id": "sdv-product-13-1", "name": "松露", "box": [0, 8, 14, 14]},
+      {"id": "sdv-product-13-2", "name": "猪", "box": [18, 0, 31, 21], "alias": ["pig"], "dupOf": "sdv-farm-06-3"}
+    ]},
+    {"id": "sdv-product-14", "cat": "animal", "short": "鸵鸟和蛋", "items": [
+      {"id": "sdv-product-14-1", "name": "鸵鸟蛋", "box": [0, 19, 11, 13]},
+      {"id": "sdv-product-14-2", "name": "鸵鸟", "box": [15, 0, 31, 32], "dupOf": "sdv-farm-07-3"}
+    ]},
+    {"id": "sdv-wild-01", "cat": "animal", "short": "垃圾熊", "single": true, "alias": ["trash bear"]},
+    {"id": "sdv-wild-02", "cat": "animal", "short": "熊和浣熊", "items": [
+      {"id": "sdv-wild-02-1", "name": "熊", "box": [0, 0, 32, 22]},
+      {"id": "sdv-wild-02-2", "name": "浣熊", "box": [34, 2, 25, 20]},
+      {"id": "sdv-wild-02-3", "name": "浣熊太太", "box": [17, 24, 24, 20]}
+    ]},
+    {"id": "sdv-wild-03", "cat": "animal", "short": "祝尼魔和鸟", "items": [
+      {"id": "sdv-wild-03-1", "name": "乌鸦", "box": [0, 0, 16, 18]},
+      {"id": "sdv-wild-03-2", "name": "祝尼魔", "box": [18, 3, 16, 15], "alias": ["junimo", "苹果怪", "小精灵"]},
+      {"id": "sdv-wild-03-3", "name": "鹦鹉", "box": [10, 20, 14, 20]}
+    ]},
+    {"id": "sdv-monster-01", "cat": "monster", "short": "史莱姆", "items": [
+      {"id": "sdv-monster-01-1", "name": "绿色史莱姆", "box": [0, 0, 14, 11], "alias": ["slime"]},
+      {"id": "sdv-monster-01-2", "name": "老虎史莱姆", "box": [16, 0, 14, 11]},
+      {"id": "sdv-monster-01-3", "name": "大史莱姆", "box": [3, 13, 24, 24]}
+    ]},
+    {"id": "sdv-monster-02", "cat": "monster", "short": "幽灵", "items": [
+      {"id": "sdv-monster-02-1", "name": "幽灵", "box": [8, 0, 14, 19]},
+      {"id": "sdv-monster-02-2", "name": "石碳幽灵", "box": [24, 0, 14, 19]},
+      {"id": "sdv-monster-02-3", "name": "腐臭幽灵", "box": [0, 33, 13, 20]},
+      {"id": "sdv-monster-02-4", "name": "愤怒的罗杰", "box": [15, 21, 32, 32]}
+    ]},
+    {"id": "sdv-monster-03", "cat": "monster", "short": "蝙蝠", "items": [
+      {"id": "sdv-monster-03-1", "name": "蝙蝠", "box": [3, 0, 10, 12]},
+      {"id": "sdv-monster-03-2", "name": "冰霜蝙蝠", "box": [15, 0, 10, 12]},
+      {"id": "sdv-monster-03-3", "name": "熔岩蝙蝠", "box": [0, 14, 10, 12]},
+      {"id": "sdv-monster-03-4", "name": "铱蝙蝠", "box": [12, 17, 16, 9]}
+    ]},
+    {"id": "sdv-monster-04", "cat": "monster", "short": "螃蟹怪", "items": [
+      {"id": "sdv-monster-04-1", "name": "岩石蟹", "box": [0, 0, 16, 16]},
+      {"id": "sdv-monster-04-2", "name": "松露蟹", "box": [18, 0, 16, 16]},
+      {"id": "sdv-monster-04-3", "name": "熔岩蟹", "box": [0, 18, 16, 16]},
+      {"id": "sdv-monster-04-4", "name": "铱蟹", "box": [18, 18, 16, 16]}
+    ]},
+    {"id": "sdv-monster-05", "cat": "monster", "short": "暗影族", "items": [
+      {"id": "sdv-monster-05-1", "name": "暗影女孩", "box": [1, 8, 13, 15]},
+      {"id": "sdv-monster-05-2", "name": "暗影萨满", "box": [16, 0, 14, 23]},
+      {"id": "sdv-monster-05-3", "name": "暗影狂徒", "box": [0, 25, 16, 28]},
+      {"id": "sdv-monster-05-4", "name": "暗影狙击手", "box": [18, 25, 13, 28]}
+    ]},
+    {"id": "sdv-monster-06", "cat": "monster", "short": "石魔", "items": [
+      {"id": "sdv-monster-06-1", "name": "石魔", "box": [0, 2, 13, 21]},
+      {"id": "sdv-monster-06-2", "name": "荒野石魔", "box": [15, 0, 13, 23]},
+      {"id": "sdv-monster-06-3", "name": "铱石魔", "box": [0, 35, 13, 22]},
+      {"id": "sdv-monster-06-4", "name": "矮人哨兵", "box": [15, 25, 14, 32]}
+    ]},
+    {"id": "sdv-monster-07", "cat": "monster", "short": "骷髅", "items": [
+      {"id": "sdv-monster-07-1", "name": "骷髅", "box": [0, 0, 15, 15]},
+      {"id": "sdv-monster-07-2", "name": "骷髅法师", "box": [17, 0, 15, 15]},
+      {"id": "sdv-monster-07-3", "name": "木乃伊", "box": [1, 17, 14, 16]},
+      {"id": "sdv-monster-07-4", "name": "幽灵头骨", "box": [17, 17, 13, 16]}
+    ]},
+    {"id": "sdv-monster-08", "cat": "monster", "short": "熔岩怪", "items": [
+      {"id": "sdv-monster-08-1", "name": "岩浆火花", "box": [0, 0, 14, 16]},
+      {"id": "sdv-monster-08-2", "name": "熔岩精灵", "box": [16, 0, 14, 16]},
+      {"id": "sdv-monster-08-3", "name": "熔岩火球", "box": [32, 10, 6, 6]},
+      {"id": "sdv-monster-08-4", "name": "熔岩潜伏怪", "box": [2, 19, 16, 15]},
+      {"id": "sdv-monster-08-5", "name": "尖刺", "box": [20, 18, 16, 16]}
+    ]},
+    {"id": "sdv-monster-09", "cat": "monster", "short": "大头怪", "items": [
+      {"id": "sdv-monster-09-1", "name": "熔岩大头", "box": [0, 0, 16, 16]},
+      {"id": "sdv-monster-09-2", "name": "金属大头", "box": [18, 1, 13, 15]},
+      {"id": "sdv-monster-09-3", "name": "假熔岩菇", "box": [8, 18, 14, 13]}
+    ]},
+    {"id": "sdv-monster-10", "cat": "monster", "short": "虫子 1", "items": [
+      {"id": "sdv-monster-10-1", "name": "掘地虫", "box": [2, 0, 14, 9]},
+      {"id": "sdv-monster-10-2", "name": "熔岩掘地虫", "box": [18, 0, 14, 9]},
+      {"id": "sdv-monster-10-3", "name": "苍蝇", "box": [5, 12, 12, 14]},
+      {"id": "sdv-monster-10-4", "name": "蛆", "box": [19, 11, 10, 15]},
+      {"id": "sdv-monster-10-5", "name": "臭虫", "box": [0, 28, 16, 15]},
+      {"id": "sdv-monster-10-6", "name": "甲虫", "box": [18, 28, 16, 15]}
+    ]},
+    {"id": "sdv-monster-11", "cat": "monster", "short": "虫子 2", "items": [
+      {"id": "sdv-monster-11-1", "name": "刺客虫", "box": [0, 0, 16, 16]},
+      {"id": "sdv-monster-11-2", "name": "竹节虫", "box": [18, 0, 16, 16]},
+      {"id": "sdv-monster-11-3", "name": "蜘蛛", "box": [5, 18, 8, 16]},
+      {"id": "sdv-monster-11-4", "name": "灰尘精灵", "box": [15, 21, 13, 13], "alias": ["dust sprite", "煤球", "煤炭精灵"]}
+    ]},
+    {"id": "sdv-monster-12", "cat": "monster", "short": "青蛙鱿鱼", "items": [
+      {"id": "sdv-monster-12-1", "name": "青蛙", "box": [0, 3, 15, 13]},
+      {"id": "sdv-monster-12-2", "name": "蓝鱿鱼", "box": [17, 0, 16, 16]},
+      {"id": "sdv-monster-12-3", "name": "鱿鱼娃", "box": [9, 18, 14, 16]}
+    ]},
+    {"id": "sdv-monster-13", "cat": "monster", "short": "飞蛇", "items": [
+      {"id": "sdv-monster-13-1", "name": "飞蛇", "box": [0, 0, 27, 32]},
+      {"id": "sdv-monster-13-2", "name": "皇家飞蛇", "box": [29, 6, 27, 26]},
+      {"id": "sdv-monster-13-3", "name": "霸王喷火龙", "box": [12, 34, 32, 25]}
+    ]},
+    {"id": "sdv-tool-01", "cat": "gear", "short": "十字镐", "items": [
+      {"id": "sdv-tool-01-1", "name": "十字镐", "box": [0, 0, 15, 15]},
+      {"id": "sdv-tool-01-2", "name": "铜十字镐", "box": [17, 0, 15, 15]},
+      {"id": "sdv-tool-01-3", "name": "钢十字镐", "box": [0, 17, 15, 15]},
+      {"id": "sdv-tool-01-4", "name": "金十字镐", "box": [17, 17, 15, 15]},
+      {"id": "sdv-tool-01-5", "name": "铱十字镐", "box": [8, 34, 15, 15]}
+    ]},
+    {"id": "sdv-tool-02", "cat": "gear", "short": "斧头", "items": [
+      {"id": "sdv-tool-02-1", "name": "斧头", "box": [0, 0, 16, 15]},
+      {"id": "sdv-tool-02-2", "name": "铜斧头", "box": [18, 0, 16, 15]},
+      {"id": "sdv-tool-02-3", "name": "钢斧头", "box": [0, 17, 16, 15]},
+      {"id": "sdv-tool-02-4", "name": "金斧头", "box": [18, 17, 16, 15]},
+      {"id": "sdv-tool-02-5", "name": "铱斧头", "box": [9, 34, 16, 15]}
+    ]},
+    {"id": "sdv-tool-03", "cat": "gear", "short": "锄头", "items": [
+      {"id": "sdv-tool-03-1", "name": "锄头", "box": [0, 1, 15, 13]},
+      {"id": "sdv-tool-03-2", "name": "铜锄头", "box": [17, 0, 16, 14]},
+      {"id": "sdv-tool-03-3", "name": "钢锄头", "box": [0, 16, 16, 15]},
+      {"id": "sdv-tool-03-4", "name": "金锄头", "box": [18, 17, 16, 14]},
+      {"id": "sdv-tool-03-5", "name": "铱锄头", "box": [9, 33, 16, 14]}
+    ]},
+    {"id": "sdv-tool-04", "cat": "gear", "short": "喷壶", "items": [
+      {"id": "sdv-tool-04-1", "name": "喷壶", "box": [0, 0, 16, 11]},
+      {"id": "sdv-tool-04-2", "name": "铜喷壶", "box": [18, 0, 16, 11]},
+      {"id": "sdv-tool-04-3", "name": "钢喷壶", "box": [0, 13, 16, 11]},
+      {"id": "sdv-tool-04-4", "name": "金喷壶", "box": [18, 13, 16, 11]},
+      {"id": "sdv-tool-04-5", "name": "铱喷壶", "box": [9, 26, 16, 11]}
+    ]},
+    {"id": "sdv-tool-05", "cat": "gear", "short": "淘盘", "items": [
+      {"id": "sdv-tool-05-1", "name": "铜淘盘", "box": [0, 0, 14, 12]},
+      {"id": "sdv-tool-05-2", "name": "钢淘盘", "box": [16, 0, 14, 12]},
+      {"id": "sdv-tool-05-3", "name": "金淘盘", "box": [0, 14, 14, 12]},
+      {"id": "sdv-tool-05-4", "name": "铱淘盘", "box": [16, 14, 14, 12]}
+    ]},
+    {"id": "sdv-tool-06", "cat": "gear", "short": "垃圾桶", "items": [
+      {"id": "sdv-tool-06-1", "name": "铜垃圾桶", "box": [0, 0, 16, 16]},
+      {"id": "sdv-tool-06-2", "name": "钢垃圾桶", "box": [18, 0, 16, 16]},
+      {"id": "sdv-tool-06-3", "name": "金垃圾桶", "box": [0, 18, 16, 16]},
+      {"id": "sdv-tool-06-4", "name": "铱垃圾桶", "box": [18, 18, 16, 16]}
+    ]},
+    {"id": "sdv-tool-07", "cat": "gear", "short": "鱼竿", "items": [
+      {"id": "sdv-tool-07-1", "name": "训练用鱼竿", "box": [0, 0, 16, 16]},
+      {"id": "sdv-tool-07-2", "name": "竹鱼竿", "box": [18, 0, 16, 16]},
+      {"id": "sdv-tool-07-3", "name": "玻璃纤维棒", "box": [0, 18, 16, 16]},
+      {"id": "sdv-tool-07-4", "name": "铱金鱼竿", "box": [18, 18, 16, 16]},
+      {"id": "sdv-tool-07-5", "name": "高级铱金鱼竿", "box": [9, 36, 16, 16]}
+    ]},
+    {"id": "sdv-tool-08", "cat": "gear", "short": "小工具", "items": [
+      {"id": "sdv-tool-08-1", "name": "剪刀", "box": [0, 0, 16, 16]},
+      {"id": "sdv-tool-08-2", "name": "挤奶桶", "box": [18, 0, 14, 16]},
+      {"id": "sdv-tool-08-3", "name": "灯笼", "box": [2, 18, 10, 16]},
+      {"id": "sdv-tool-08-4", "name": "回程魔杖", "box": [14, 18, 16, 16], "alias": ["回城魔杖"]}
+    ]},
+    {"id": "sdv-weapon-01", "cat": "gear", "short": "剑 1", "items": [
+      {"id": "sdv-weapon-01-1", "name": "生锈的剑", "box": [0, 0, 16, 16]},
+      {"id": "sdv-weapon-01-2", "name": "木剑", "box": [18, 0, 16, 16]},
+      {"id": "sdv-weapon-01-3", "name": "钢制轻剑", "box": [0, 18, 16, 16]},
+      {"id": "sdv-weapon-01-4", "name": "铁刃", "box": [18, 18, 16, 16]},
+      {"id": "sdv-weapon-01-5", "name": "细剑", "box": [0, 36, 16, 16]},
+      {"id": "sdv-weapon-01-6", "name": "镀银军刀", "box": [18, 36, 16, 16]}
+    ]},
+    {"id": "sdv-weapon-02", "cat": "gear", "short": "剑 2", "items": [
+      {"id": "sdv-weapon-02-1", "name": "海盗剑", "box": [0, 0, 16, 16]},
+      {"id": "sdv-weapon-02-2", "name": "弯刀", "box": [18, 0, 15, 16]},
+      {"id": "sdv-weapon-02-3", "name": "钢刀", "box": [0, 18, 15, 16]},
+      {"id": "sdv-weapon-02-4", "name": "双刃大剑", "box": [17, 18, 16, 16]},
+      {"id": "sdv-weapon-02-5", "name": "森林剑", "box": [0, 36, 16, 16]},
+      {"id": "sdv-weapon-02-6", "name": "圣剑", "box": [18, 36, 16, 16]}
+    ]},
+    {"id": "sdv-weapon-03", "cat": "gear", "short": "剑 3", "items": [
+      {"id": "sdv-weapon-03-1", "name": "淬火阔剑", "box": [0, 0, 16, 16]},
+      {"id": "sdv-weapon-03-2", "name": "骨剑", "box": [18, 0, 16, 16]},
+      {"id": "sdv-weapon-03-3", "name": "骨化剑", "box": [0, 18, 16, 16]},
+      {"id": "sdv-weapon-03-4", "name": "黑暗剑", "box": [18, 18, 16, 16]},
+      {"id": "sdv-weapon-03-5", "name": "昆虫头部", "box": [0, 37, 15, 15]},
+      {"id": "sdv-weapon-03-6", "name": "矮人剑", "box": [17, 36, 16, 16]}
+    ]},
+    {"id": "sdv-weapon-04", "cat": "gear", "short": "剑 4", "items": [
+      {"id": "sdv-weapon-04-1", "name": "圣堂之刃", "box": [0, 1, 15, 15]},
+      {"id": "sdv-weapon-04-2", "name": "黑曜石之刃", "box": [17, 0, 16, 16]},
+      {"id": "sdv-weapon-04-3", "name": "雪怪之牙", "box": [0, 18, 15, 16]},
+      {"id": "sdv-weapon-04-4", "name": "熔岩武士刀", "box": [17, 18, 16, 16]}
+    ]},
+    {"id": "sdv-weapon-05", "cat": "gear", "short": "神剑", "items": [
+      {"id": "sdv-weapon-05-1", "name": "海王星大剑", "box": [0, 0, 16, 16]},
+      {"id": "sdv-weapon-05-2", "name": "彩虹猫之刃", "box": [18, 0, 16, 16]},
+      {"id": "sdv-weapon-05-3", "name": "银河剑", "box": [0, 18, 16, 16], "alias": ["galaxy sword"]},
+      {"id": "sdv-weapon-05-4", "name": "无限之刃", "box": [18, 18, 16, 16]},
+      {"id": "sdv-weapon-05-5", "name": "龙牙弯刀", "box": [9, 36, 15, 16]}
+    ]},
+    {"id": "sdv-weapon-06", "cat": "gear", "short": "匕首 1", "items": [
+      {"id": "sdv-weapon-06-1", "name": "刻刀", "box": [0, 2, 10, 10]},
+      {"id": "sdv-weapon-06-2", "name": "铁制短剑", "box": [12, 0, 12, 12]},
+      {"id": "sdv-weapon-06-3", "name": "疾风利剑", "box": [26, 2, 10, 10]},
+      {"id": "sdv-weapon-06-4", "name": "暗影匕首", "box": [4, 15, 12, 12]},
+      {"id": "sdv-weapon-06-5", "name": "水晶匕首", "box": [18, 14, 13, 13]}
+    ]},
+    {"id": "sdv-weapon-07", "cat": "gear", "short": "匕首 2", "items": [
+      {"id": "sdv-weapon-07-1", "name": "精灵之刃", "box": [0, 0, 12, 13]},
+      {"id": "sdv-weapon-07-2", "name": "矮人匕首", "box": [14, 1, 12, 12]},
+      {"id": "sdv-weapon-07-3", "name": "银河匕首", "box": [28, 0, 13, 13]},
+      {"id": "sdv-weapon-07-4", "name": "无限匕首", "box": [6, 15, 14, 14]},
+      {"id": "sdv-weapon-07-5", "name": "铱针", "box": [22, 17, 12, 12]}
+    ]},
+    {"id": "sdv-weapon-08", "cat": "gear", "short": "匕首 3", "items": [
+      {"id": "sdv-weapon-08-1", "name": "龙牙小刀", "box": [2, 1, 11, 11]},
+      {"id": "sdv-weapon-08-2", "name": "飞贼之胫", "box": [15, 0, 12, 12]},
+      {"id": "sdv-weapon-08-3", "name": "蛇形邪剑", "box": [0, 14, 14, 14]},
+      {"id": "sdv-weapon-08-4", "name": "残破的三叉戟", "box": [16, 15, 14, 13]}
+    ]},
+    {"id": "sdv-weapon-09", "cat": "gear", "short": "锤棒 1", "items": [
+      {"id": "sdv-weapon-09-1", "name": "木棒", "box": [0, 1, 15, 15]},
+      {"id": "sdv-weapon-09-2", "name": "木锤", "box": [17, 0, 16, 16]},
+      {"id": "sdv-weapon-09-3", "name": "铅棒", "box": [35, 0, 16, 16]},
+      {"id": "sdv-weapon-09-4", "name": "巨锤", "box": [0, 18, 16, 16]},
+      {"id": "sdv-weapon-09-5", "name": "长柄锤", "box": [18, 18, 16, 16]},
+      {"id": "sdv-weapon-09-6", "name": "股骨", "box": [36, 18, 15, 16]}
+    ]},
+    {"id": "sdv-weapon-10", "cat": "gear", "short": "锤棒 2", "items": [
+      {"id": "sdv-weapon-10-1", "name": "矮人锤", "box": [0, 0, 16, 16]},
+      {"id": "sdv-weapon-10-2", "name": "银河之锤", "box": [18, 0, 16, 16]},
+      {"id": "sdv-weapon-10-3", "name": "无限之锤", "box": [0, 18, 16, 16]},
+      {"id": "sdv-weapon-10-4", "name": "龙牙棒", "box": [18, 18, 16, 16]}
+    ]},
+    {"id": "sdv-weapon-11", "cat": "gear", "short": "镰刀弹弓", "items": [
+      {"id": "sdv-weapon-11-1", "name": "镰刀", "box": [0, 0, 16, 16]},
+      {"id": "sdv-weapon-11-2", "name": "金色的镰刀", "box": [18, 0, 16, 16]},
+      {"id": "sdv-weapon-11-3", "name": "铱镰刀", "box": [1, 18, 16, 16]},
+      {"id": "sdv-weapon-11-4", "name": "弹弓", "box": [19, 22, 14, 12]},
+      {"id": "sdv-weapon-11-5", "name": "高级弹弓", "box": [3, 37, 13, 14]},
+      {"id": "sdv-weapon-11-6", "name": "银河弹弓", "box": [18, 36, 13, 15]}
+    ]},
+    {"id": "sdv-weapon-12", "cat": "gear", "short": "村民武器 1", "items": [
+      {"id": "sdv-weapon-12-1", "name": "潘妮的煎锅", "box": [0, 0, 16, 16]},
+      {"id": "sdv-weapon-12-2", "name": "玛鲁的扳手", "box": [18, 0, 16, 16]},
+      {"id": "sdv-weapon-12-3", "name": "海莉的烫发棒", "box": [2, 18, 16, 16]},
+      {"id": "sdv-weapon-12-4", "name": "莉亚的削木刀", "box": [20, 20, 12, 14]}
+    ]},
+    {"id": "sdv-weapon-13", "cat": "gear", "short": "村民武器 2", "items": [
+      {"id": "sdv-weapon-13-1", "name": "塞巴斯蒂安的遗失之锤", "box": [0, 0, 16, 16]},
+      {"id": "sdv-weapon-13-2", "name": "哈维的锤子", "box": [18, 1, 15, 15]},
+      {"id": "sdv-weapon-13-3", "name": "亚历克斯的棒球棍", "box": [8, 18, 16, 16]}
+    ]},
+    {"id": "sdv-weapon-14", "cat": "gear", "short": "村民武器 3", "items": [
+      {"id": "sdv-weapon-14-1", "name": "山姆的旧吉他", "box": [0, 0, 16, 16]},
+      {"id": "sdv-weapon-14-2", "name": "艾利欧特的铅笔", "box": [18, 6, 10, 10]},
+      {"id": "sdv-weapon-14-3", "name": "阿比盖尔的占卜写板", "box": [8, 18, 12, 12]}
+    ]},
+    {"id": "sdv-crop-01", "cat": "crop", "short": "春季作物 1", "items": [
+      {"id": "sdv-crop-01-1", "name": "防风草", "box": [2, 2, 12, 16]},
+      {"id": "sdv-crop-01-2", "name": "防风草植株", "box": [18, 2, 15, 15]},
+      {"id": "sdv-crop-01-3", "name": "土豆", "box": [35, 7, 11, 11], "alias": ["马铃薯"]},
+      {"id": "sdv-crop-01-4", "name": "土豆植株", "box": [50, 0, 13, 17]},
+      {"id": "sdv-crop-01-5", "name": "花椰菜", "box": [0, 24, 12, 12]},
+      {"id": "sdv-crop-01-6", "name": "花椰菜植株", "box": [16, 21, 16, 15]},
+      {"id": "sdv-crop-01-7", "name": "胡萝卜", "box": [34, 21, 15, 15]},
+      {"id": "sdv-crop-01-8", "name": "胡萝卜植株", "box": [53, 20, 12, 15]}
+    ]},
+    {"id": "sdv-crop-02", "cat": "crop", "short": "春季作物 2", "items": [
+      {"id": "sdv-crop-02-1", "name": "蒜", "box": [3, 15, 11, 12], "alias": ["大蒜"]},
+      {"id": "sdv-crop-02-2", "name": "蒜植株", "box": [18, 9, 13, 18]},
+      {"id": "sdv-crop-02-3", "name": "青豆", "box": [33, 15, 10, 12]},
+      {"id": "sdv-crop-02-4", "name": "青豆植株", "box": [47, 0, 13, 26]},
+      {"id": "sdv-crop-02-5", "name": "甘蓝菜", "box": [0, 34, 16, 15]},
+      {"id": "sdv-crop-02-6", "name": "甘蓝菜植株", "box": [20, 29, 16, 19]},
+      {"id": "sdv-crop-02-7", "name": "大黄", "box": [38, 33, 11, 16]},
+      {"id": "sdv-crop-02-8", "name": "大黄植株", "box": [53, 30, 11, 19]}
+    ]},
+    {"id": "sdv-crop-03", "cat": "crop", "short": "春季作物 3", "items": [
+      {"id": "sdv-crop-03-1", "name": "蓝爵", "box": [11, 0, 9, 16]},
+      {"id": "sdv-crop-03-2", "name": "蓝爵植株", "box": [24, 8, 9, 8], "hidden": true},
+      {"id": "sdv-crop-03-3", "name": "郁金香", "box": [35, 0, 11, 16]},
+      {"id": "sdv-crop-03-4", "name": "郁金香植株", "box": [50, 4, 11, 11], "hidden": true},
+      {"id": "sdv-crop-03-5", "name": "草莓", "box": [0, 31, 16, 16]},
+      {"id": "sdv-crop-03-6", "name": "草莓植株", "box": [20, 28, 16, 19]},
+      {"id": "sdv-crop-03-7", "name": "未碾米", "box": [38, 35, 15, 12]},
+      {"id": "sdv-crop-03-8", "name": "未碾米植株", "box": [57, 18, 16, 27], "hidden": true}
+    ]},
+    {"id": "sdv-crop-04", "cat": "crop", "short": "夏季作物 1", "items": [
+      {"id": "sdv-crop-04-1", "name": "蓝莓", "box": [0, 13, 10, 10]},
+      {"id": "sdv-crop-04-2", "name": "蓝莓植株", "box": [14, 0, 15, 22]},
+      {"id": "sdv-crop-04-3", "name": "辣椒", "box": [31, 11, 13, 12]},
+      {"id": "sdv-crop-04-4", "name": "辣椒植株", "box": [48, 2, 14, 19]},
+      {"id": "sdv-crop-04-5", "name": "西红柿", "box": [3, 35, 11, 12], "alias": ["番茄"]},
+      {"id": "sdv-crop-04-6", "name": "西红柿植株", "box": [18, 25, 13, 21]},
+      {"id": "sdv-crop-04-7", "name": "萝卜", "box": [33, 35, 10, 12]},
+      {"id": "sdv-crop-04-8", "name": "萝卜植株", "box": [47, 35, 11, 11]}
+    ]},
+    {"id": "sdv-crop-05", "cat": "crop", "short": "夏季作物 2", "items": [
+      {"id": "sdv-crop-05-1", "name": "甜瓜", "box": [0, 9, 15, 15]},
+      {"id": "sdv-crop-05-2", "name": "甜瓜植株", "box": [19, 3, 15, 19]},
+      {"id": "sdv-crop-05-3", "name": "杨桃", "box": [36, 9, 16, 15]},
+      {"id": "sdv-crop-05-4", "name": "杨桃植株", "box": [57, 0, 11, 22]},
+      {"id": "sdv-crop-05-5", "name": "菠萝", "box": [1, 37, 12, 16]},
+      {"id": "sdv-crop-05-6", "name": "菠萝植株", "box": [17, 27, 14, 25]},
+      {"id": "sdv-crop-05-7", "name": "芋头", "box": [33, 37, 14, 16]},
+      {"id": "sdv-crop-05-8", "name": "芋头植株", "box": [51, 26, 15, 26]}
+    ]},
+    {"id": "sdv-crop-06", "cat": "crop", "short": "夏季作物 3", "items": [
+      {"id": "sdv-crop-06-1", "name": "红叶卷心菜", "box": [0, 8, 12, 12]},
+      {"id": "sdv-crop-06-2", "name": "红叶卷心菜植株", "box": [17, 2, 15, 18]},
+      {"id": "sdv-crop-06-3", "name": "金皮西葫芦", "box": [34, 7, 15, 13]},
+      {"id": "sdv-crop-06-4", "name": "金皮西葫芦植株", "box": [53, 0, 15, 19]},
+      {"id": "sdv-crop-06-5", "name": "啤酒花", "box": [17, 34, 14, 16]},
+      {"id": "sdv-crop-06-6", "name": "啤酒花植株", "box": [35, 22, 15, 28]}
+    ]},
+    {"id": "sdv-crop-07", "cat": "crop", "short": "夏季花", "items": [
+      {"id": "sdv-crop-07-1", "name": "夏季亮片", "box": [0, 0, 11, 16]},
+      {"id": "sdv-crop-07-2", "name": "夏季亮片植株", "box": [15, 1, 11, 14], "hidden": true},
+      {"id": "sdv-crop-07-3", "name": "虞美人花", "box": [28, 1, 13, 15], "alias": ["虞美人", "罂粟"]},
+      {"id": "sdv-crop-07-4", "name": "虞美人花植株", "box": [45, 2, 12, 13], "hidden": true},
+      {"id": "sdv-crop-07-5", "name": "向日葵", "box": [14, 29, 12, 16]},
+      {"id": "sdv-crop-07-6", "name": "向日葵植株", "box": [30, 18, 13, 26]}
+    ]},
+    {"id": "sdv-crop-08", "cat": "crop", "short": "夏季作物 4", "items": [
+      {"id": "sdv-crop-08-1", "name": "玉米", "box": [0, 15, 14, 14]},
+      {"id": "sdv-crop-08-2", "name": "玉米植株", "box": [18, 0, 12, 27]},
+      {"id": "sdv-crop-08-3", "name": "小麦", "box": [32, 13, 12, 16]},
+      {"id": "sdv-crop-08-4", "name": "小麦植株", "box": [48, 3, 16, 26]},
+      {"id": "sdv-crop-08-5", "name": "咖啡豆", "box": [15, 41, 14, 14]},
+      {"id": "sdv-crop-08-6", "name": "咖啡豆植株", "box": [33, 31, 16, 24]}
+    ]},
+    {"id": "sdv-crop-09", "cat": "crop", "short": "秋季作物 1", "items": [
+      {"id": "sdv-crop-09-1", "name": "南瓜", "box": [0, 6, 16, 14]},
+      {"id": "sdv-crop-09-2", "name": "南瓜植株", "box": [20, 2, 16, 18]},
+      {"id": "sdv-crop-09-3", "name": "茄子", "box": [38, 8, 13, 12]},
+      {"id": "sdv-crop-09-4", "name": "茄子植株", "box": [55, 0, 15, 19]},
+      {"id": "sdv-crop-09-5", "name": "山药", "box": [6, 26, 8, 12]},
+      {"id": "sdv-crop-09-6", "name": "山药植株", "box": [18, 23, 13, 14]},
+      {"id": "sdv-crop-09-7", "name": "甜菜", "box": [33, 22, 13, 16]},
+      {"id": "sdv-crop-09-8", "name": "甜菜植株", "box": [50, 26, 13, 11]}
+    ]},
+    {"id": "sdv-crop-10", "cat": "crop", "short": "秋季作物 2", "items": [
+      {"id": "sdv-crop-10-1", "name": "蔓越莓", "box": [0, 17, 12, 12]},
+      {"id": "sdv-crop-10-2", "name": "蔓越莓植株", "box": [16, 9, 16, 20]},
+      {"id": "sdv-crop-10-3", "name": "葡萄", "box": [34, 13, 15, 16]},
+      {"id": "sdv-crop-10-4", "name": "葡萄植株", "box": [53, 0, 16, 29]},
+      {"id": "sdv-crop-10-5", "name": "宝石甜莓", "box": [6, 41, 11, 14]},
+      {"id": "sdv-crop-10-6", "name": "宝石甜莓植株", "box": [21, 31, 13, 23]},
+      {"id": "sdv-crop-10-7", "name": "玫瑰仙子", "box": [36, 39, 12, 16]},
+      {"id": "sdv-crop-10-8", "name": "玫瑰仙子植株", "box": [52, 34, 10, 20], "hidden": true}
+    ]},
+    {"id": "sdv-crop-11", "cat": "crop", "short": "秋季作物 3", "items": [
+      {"id": "sdv-crop-11-1", "name": "苋菜", "box": [0, 8, 16, 16]},
+      {"id": "sdv-crop-11-2", "name": "苋菜植株", "box": [20, 0, 16, 23]},
+      {"id": "sdv-crop-11-3", "name": "洋蓟", "box": [38, 10, 12, 14]},
+      {"id": "sdv-crop-11-4", "name": "洋蓟植株", "box": [54, 0, 16, 23]},
+      {"id": "sdv-crop-11-5", "name": "小白菜", "box": [2, 27, 14, 16]},
+      {"id": "sdv-crop-11-6", "name": "小白菜植株", "box": [20, 28, 15, 13]},
+      {"id": "sdv-crop-11-7", "name": "西蓝花", "box": [37, 29, 14, 14]},
+      {"id": "sdv-crop-11-8", "name": "西蓝花植株", "box": [55, 26, 13, 16]}
+    ]},
+    {"id": "sdv-crop-12", "cat": "crop", "short": "稀有作物", "items": [
+      {"id": "sdv-crop-12-1", "name": "霜瓜", "box": [3, 14, 13, 14]},
+      {"id": "sdv-crop-12-2", "name": "霜瓜植株", "box": [20, 6, 15, 20]},
+      {"id": "sdv-crop-12-3", "name": "上古水果", "box": [37, 12, 16, 16]},
+      {"id": "sdv-crop-12-4", "name": "上古水果植株", "box": [57, 0, 13, 27]},
+      {"id": "sdv-crop-12-5", "name": "齐瓜", "box": [0, 41, 16, 16]},
+      {"id": "sdv-crop-12-6", "name": "齐瓜植株", "box": [20, 30, 15, 27]},
+      {"id": "sdv-crop-12-7", "name": "仙人掌果子", "box": [37, 43, 16, 14]},
+      {"id": "sdv-crop-12-8", "name": "仙人掌果子植株", "box": [57, 30, 16, 26]}
+    ]},
+    {"id": "sdv-crop-13", "cat": "crop", "short": "采集物", "items": [
+      {"id": "sdv-crop-13-1", "name": "冬根", "box": [5, 2, 8, 14]},
+      {"id": "sdv-crop-13-2", "name": "野山葵", "box": [15, 0, 16, 16]},
+      {"id": "sdv-crop-13-3", "name": "普通蘑菇", "box": [33, 4, 12, 12]},
+      {"id": "sdv-crop-13-4", "name": "香味浆果", "box": [0, 28, 15, 15]},
+      {"id": "sdv-crop-13-5", "name": "纤维", "box": [17, 27, 15, 16]},
+      {"id": "sdv-crop-13-6", "name": "纤维植株", "box": [36, 18, 15, 23]}
+    ]}
+  ],
+  "searchAliases": {"stardew": "星露谷物语", "stardew valley": "星露谷物语", "sdv": "星露谷物语", "星露谷": "星露谷物语", "labubu": "拉布布", "conan": "柯南", "idv": "第五人格", "identity v": "第五人格", "sakura": "小樱", "sailor moon": "美少女战士", "inuyasha": "犬夜叉", "shinchan": "蜡笔小新", "christmas": "圣诞", "xmas": "圣诞", "mona lisa": "蒙娜丽莎", "cat": "猫", "dog": "狗", "小鸡": "鸡", "羊毛": "动物毛", "番茄": "西红柿"}
+}

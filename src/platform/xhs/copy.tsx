@@ -92,6 +92,6 @@ export const copy: Copy = {
       },
     ],
   },
-  footer: <>图片只在你的手机里处理，不会上传 · <a href="#/terms">用户协议与开源许可</a></>, // 字体出处和许可全文在用户协议「06 · 开源许可与商标」
+  footer: <><span className="foot-local">图片只在你的手机里处理，不会上传 · </span><a href="#/terms">用户协议与开源许可</a></>, // 字体出处和许可全文在用户协议「06 · 开源许可与商标」
   repoUrl: null,
 };

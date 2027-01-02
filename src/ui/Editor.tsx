@@ -21,6 +21,8 @@ import { embedPatternDataUrl, sheetFileName } from './pngData';
 import { fontLoaded, rasterText, TEXT_FONTS, textToBitmap, type TextFont } from './text';
 import { RefWindow, type CellPoint, type CellRect } from './RefWindow';
 import { takeCopiedColor } from './handoff';
+import { loadProgress, saveProgress, subscribeProgress } from './beadProgress';
+import { saveRequest } from './saveFinished';
 import { SizePicker, type Sizing } from './SizePicker';
 import { DEG, floatCenter, floatRect, makeFloat, rescale, snapAngle, textFloat, type Corner, type Floating } from './editorFloating';
 
@@ -72,6 +74,8 @@ const TOOLS: Array<{ id: Tool; label: string; key: string }> = [
 ];
 const TOOL_BY_KEY = new Map(TOOLS.map(t => [t.key.toLowerCase(), t.id]));
 
+// 开拼的 ✓：两笔叠在一起，粗的在下、细的在上。空心（正在拼）和实心（拼完）只差颜色，见 styles.css
+const BEAD_TICK = <svg className="bead-tick" viewBox="0 0 16 16" aria-hidden><path d="M4.2 8.4l2.6 2.6 5-5.6" /><path d="M4.2 8.4l2.6 2.6 5-5.6" /></svg>;
 const COLLAPSE = <svg viewBox="0 0 24 24" aria-hidden><path d="M4 6h16M10 12h10M4 18h16M7 9.5L4.5 12 7 14.5" /></svg>;
 
 const ICON = {
@@ -128,12 +132,16 @@ interface Props {
   finishedPreview?: [boolean, Dispatch<SetStateAction<boolean>>];
   colorRange?: { base: number; rich: Grid | null; loadRich: () => Promise<Grid>; fewer?: (n: number, smooth: number) => Promise<Grid>; /** 出图和拉杆换出来的图（不算手改），和出图页共用一份 */ clean?: WeakSet<Grid> };
   /** 有原图时才能换尺寸（用原图重新生成） */
-  sizing?: { value: Sizing; onChange: (v: Sizing) => void; aspect?: number };
+  sizing?: { value: Sizing; onChange: (v: Sizing) => void; aspect?: number; /** 正在按新尺寸重新生成：还能接着点别的尺寸 */ live?: boolean };
+  /** 没有原图时点了新尺寸：页面先问要不要用原图重新生成；direct = 不用原图，图案直接搬到新板上 */
+  onResizeNoSource?: (v: Sizing, direct: () => void) => void;
+  /** 这张图纸在收藏里的 id：开拼的进度按它记在本机；没收藏的只在这次打开期间有效 */
+  progressId?: string | null;
 }
 
 const DENOISE_LABELS = ['关', '轻', '中', '强'];
 
-export function Editor({ history, onHistory, finishedPreview, style, fullBoard, starred = false, onToggleStar, name = '', onRename, onImport, removeBg, onToggleRemoveBg, busy = false, notice = null, active = true, reference = null, colorRange, sizing }: Props) {
+export function Editor({ history, onHistory, finishedPreview, style, fullBoard, starred = false, onToggleStar, name = '', onRename, onImport, removeBg, onToggleRemoveBg, busy = false, notice = null, active = true, reference = null, colorRange, sizing, onResizeNoSource, progressId = null }: Props) {
   const doc = history.present;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -150,6 +158,10 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
   const [logoTick, setLogoTick] = useState(0);
   useEffect(() => { void sheetLogoReady().then(() => setLogoTick(1)); }, []);
   const [tool, setToolRaw] = useState<Tool>('pan');
+  // 开拼：照着图纸拼的时候打开。图纸锁住只能看、拖、缩放（手指一直在屏幕上点，不锁会画上去）
+  const [beading, setBeading] = useState(false);
+  const beadingRef = useRef(beading);
+  beadingRef.current = beading;
   const lastPaintTool = useRef<Tool>('brush'); // 取完色回到哪个工具
   // 选区：格子坐标；drag 记录正在拖出新选区还是在挪选区
   const [sel, setSel] = useState<Rect | null>(null);
@@ -161,6 +173,7 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
   // 用过手写笔（iPad + Pencil）之后：笔负责画，手指只负责拖动和缩放
   const [penMode, setPenMode] = useState(false);
   const setTool = (t: Tool) => {
+    if (beadingRef.current && t !== 'pan') return; // 开拼时工具停在「拖动」
     tempTool.current = null; // 按住空格 / Alt 时点了工具栏：以点的为准，松开按键不再换回去
     if (t === 'brush' || t === 'fill' || t === 'text') lastPaintTool.current = t;
     if (t !== 'select') {
@@ -176,7 +189,7 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
   useEffect(() => {
     const back = active && !wasActive.current;
     wasActive.current = active;
-    if (!back) return;
+    if (!back || beadingRef.current) return;
     const code = takeCopiedColor();
     if (!code || (code === color && tool === 'brush')) return;
     setHandoff({ code, tool, color });
@@ -211,7 +224,7 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   // padX / padY：放大后图纸四周多出来的灰色空间，边缘也能拖到工具栏外面、拖到视野中间来改
-  const [fit, setFit] = useState<{ scale: number; w: number; h: number; padX: number; padY: number } | null>(null);
+  const [fit, setFit] = useState<{ scale: number; w: number; h: number; padX: number; padY: number; floor: number } | null>(null); // floor：底部留给悬浮按钮的高度
   const natural = useMemo(() => sheetLayout(doc.grid), [doc.grid]);
   // 手机上屏幕小：编辑时不显示图纸顶上的署名规格和底下的色卡（底部色块条已经有了），只留网格和坐标；存相册时照原样画
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches);
@@ -237,10 +250,11 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
     const rail = railRef.current;
     const railRoom = rail && getComputedStyle(rail).position === 'absolute' ? (rail.offsetWidth + 16) * 2 : 0;
     const css = getComputedStyle(box); // 手机上底部留了放悬浮按钮的内边距，整张放进来时不算这块
-    const bw = box.clientWidth - 2 - railRoom, bh = box.clientHeight - 2 - parseFloat(css.paddingTop || '0') - parseFloat(css.paddingBottom || '0');
+    const floor = parseFloat(css.paddingBottom || '0');
+    const bw = box.clientWidth - 2 - railRoom, bh = box.clientHeight - 2 - parseFloat(css.paddingTop || '0') - floor;
     const visH = natural.height - crop.top - crop.bottom;
     const scale = Math.min(bw / natural.width, bh / visH);
-    setFit({ scale, w: natural.width * scale, h: visH * scale, padX: Math.round(box.clientWidth * 0.35), padY: Math.round(box.clientHeight * 0.35) });
+    setFit({ scale, w: natural.width * scale, h: visH * scale, padX: Math.round(box.clientWidth * 0.35), padY: Math.round(box.clientHeight * 0.35), floor });
   }, [natural.width, natural.height, crop.top, crop.bottom]);
 
   useEffect(() => {
@@ -282,7 +296,7 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
     const ax = anchor ? anchor[0] : box.clientWidth / 2, ay = anchor ? anchor[1] : box.clientHeight / 2;
     const ratio = clamped / cur;
     // 图纸左上角在查看区里的位置：放大后是四周的灰色空间，没放大时是居中留出的空白
-    const off = (z: number): [number, number] => (z > 1 ? [fit.padX, fit.padY] : [Math.max(0, (box.clientWidth - fit.w) / 2), Math.max(0, (box.clientHeight - fit.h) / 2)]);
+    const off = (z: number): [number, number] => (z > 1 ? [fit.padX, fit.padY] : [Math.max(0, (box.clientWidth - fit.w) / 2), Math.max(0, (box.clientHeight - fit.floor - fit.h) / 2)]);
     const [ox0, oy0] = off(cur), [ox1, oy1] = off(clamped);
     const [left, top] = pendingScroll.current ?? [box.scrollLeft, box.scrollTop];
     pendingScroll.current = [(left + ax - ox0) * ratio + ox1 - ax, (top + ay - oy0) * ratio + oy1 - ay];
@@ -560,8 +574,62 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
   const painting = tool === 'brush' || tool === 'fill';
   // 文字工具在放字，也要看得到整张图，不变淡
   const viewing = !painting && tool !== 'text';
-  const dim = useMemo(() => (focus && viewing ? new Set(legend.map(l => l.code).filter(c => c !== focus)) : undefined), [focus, legend, viewing]);
+  // 开拼的进度：拼完了哪些色号。点色号只亮这一色，再点一下标成拼完、亮起下一个没拼的；没选中时拼完的正常、没拼的变淡，图纸一点点长出来
+  const [done, setDone] = useState<string[]>(() => (progressId ? loadProgress(progressId) : []));
+  const doneRef = useRef(done);
+  doneRef.current = done;
+  const doneSet = useMemo(() => new Set(done), [done]);
+  const commitDone = (next: string[]) => {
+    setDone(next);
+    if (progressId) saveProgress(progressId, next);
+  };
+  // 出图后才自动进收藏、拿到 id：这之前标的接着记到这个 id 上；换了一张收藏就读它自己的
+  const lastProgressId = useRef(progressId);
+  useEffect(() => {
+    if (lastProgressId.current === progressId) return;
+    lastProgressId.current = progressId;
+    if (!progressId) return; // 取消收藏了：这次打开期间接着用
+    if (doneRef.current.length) saveProgress(progressId, doneRef.current);
+    else setDone(loadProgress(progressId));
+  }, [progressId]);
+  // 小工具的平台存储晚读出来：换成并好的那份，不然接着标会拿 0 色盖掉原来的
+  useEffect(() => subscribeProgress(() => { if (progressId) setDone(loadProgress(progressId)); }), [progressId]);
+  // 色号被替换、删掉后，从拼完的里面去掉
+  useEffect(() => {
+    if (done.some(c => !legend.some(l => l.code === c))) commitDone(done.filter(c => legend.some(l => l.code === c)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [legend, done]);
+  const [beadNote, setBeadNote] = useState<null | { text: string; label: string; run: () => void }>(null);
+  useEffect(() => {
+    if (!beadNote) return;
+    const timer = window.setTimeout(() => setBeadNote(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [beadNote]);
+  const resetDone = () => {
+    const was = doneRef.current; // 「拼完啦｜重来」是标最后一个时生成的按钮：要拿现在的进度，不是当时的
+    commitDone([]);
+    setFocus(legend[0]?.code ?? null);
+    setBeadNote({ text: '进度清空了', label: '撤销', run: () => commitDone(was) });
+  };
+  const beadPick = (code: string) => {
+    if (focus !== code) return setFocus(code);
+    if (doneSet.has(code)) return commitDone(done.filter(c => c !== code)); // 已经拼完的再点一下：取消拼完
+    const next = [...done, code];
+    commitDone(next);
+    // 亮起下一个没拼的（按清单顺序，到底了从头找）
+    const i = legend.findIndex(l => l.code === code);
+    const up = [...legend.slice(i + 1), ...legend.slice(0, i)].find(l => !next.includes(l.code));
+    setFocus(up ? up.code : null);
+    if (!up) setBeadNote({ text: '拼完啦', label: '重来', run: resetDone });
+  };
+  const dim = useMemo(() => {
+    if (focus && viewing) return new Set(legend.map(l => l.code).filter(c => c !== focus));
+    if (!beading) return undefined;
+    const todo = legend.map(l => l.code).filter(c => !doneSet.has(c));
+    return todo.length ? new Set(todo) : undefined;
+  }, [focus, legend, viewing, beading, doneSet]);
   const pickFromList = (code: string) => {
+    if (beading) return beadPick(code);
     setColor(code);
     // 画笔、填充时点颜色只是换画笔颜色；不记成「只看这一色」，不然换到别的工具整张图会突然变淡
     if (!painting) setFocus(f => (f === code ? null : code));
@@ -715,6 +783,7 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
 
   // 点击（色卡、填充、文字）用 click：手机上 pointerdown 打开弹窗后，紧接着的 click 会落到遮罩上把弹窗关掉
   const onClick = (e: ReactMouseEvent<HTMLElement>) => {
+    if (beading) return; // 开拼时图纸只能看：点色卡也不弹替换
     // 画笔拖完松手时浏览器还会补一个 click，不能当成点了色卡
     if (justStroked.current) {
       justStroked.current = false;
@@ -1099,6 +1168,14 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
       const typing = target instanceof HTMLTextAreaElement || target?.isContentEditable
         || (target instanceof HTMLInputElement && !['radio', 'checkbox', 'button', 'file', 'range'].includes(target.type));
       if (typing) return;
+      // 开拼时图纸锁住：工具快捷键、撤销重做都不管，只留全屏
+      if (beadingRef.current) {
+        if (platform.fullscreen && e.key.toLowerCase() === 'f' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          e.preventDefault();
+          toggleFullRef.current();
+        }
+        return;
+      }
       // 工具快捷键（不带 ⌘ / Ctrl / Alt 的单个字母）
       const toolKey = !e.metaKey && !e.ctrlKey && !e.altKey ? TOOL_BY_KEY.get(e.key.toLowerCase()) : undefined;
       if (toolKey) {
@@ -1186,7 +1263,8 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
   const save = () => {
     if (exporting) return;
     setExporting(true);
-    void platform.exportSheet({ title: name.trim() || '未命名豆图', fileName: sheetFileName(name, doc.mirrored), build: buildImages }).then(() => setExporting(false), () => setExporting(false)); // 不用 finally：Chrome 61（小工具老安卓）没有
+    // 「看成品」开着：存的就是眼前这张成品图；关着存图纸（和原来一样）
+    void platform.exportSheet(saveRequest({ grid: doc.grid, name, mirrored: doc.mirrored }, showFinished, name.trim() || '未命名豆图', buildImages)).then(() => setExporting(false), () => setExporting(false)); // 不用 finally：Chrome 61（小工具老安卓）没有
   };
 
   // 原图对照：半透明叠在图纸上，只在屏幕上看，不进导出
@@ -1232,13 +1310,19 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
   const boardNow = boardFor(doc.grid.width, doc.grid.height);
   // 和选项一样写颗数：自定义生成的写用户填的宽高，其余超过 104 的写整张图纸的宽高（要几块板在点开后的小字里）
   const boardShort = sizing?.value.mode === 'custom' ? `${sizing.value.w}×${sizing.value.h}` : boardNow ? SIZES[boardNow].label : `${doc.grid.width}×${doc.grid.height}`;
-  // 没有原图（收藏、草稿、导入的图纸）：换尺寸 = 图案原样换到别的豆板上，四周多出空位画别的；放不下才缩小。可以撤销
+  // 没有原图（收藏、草稿、导入的图纸）：点新尺寸先问要不要用原图重新生成（见 askResize）；
+  // 不用原图就把图案原样换到别的豆板上，四周多出空位画别的；放不下才缩小。可以撤销
   const ownSizing: Sizing = { mode: boardNow ?? 'custom', w: doc.grid.width, h: doc.grid.height }; // 选中的就是现在用的板
   const resizeBoard = (v: Sizing) => {
     const box = v.mode === 'auto' ? [] : v.mode === 'custom' ? [v.w, v.h] : [SIZES[v.mode].board, SIZES[v.mode].board];
     apply(fitOnBoard(doc.grid, box[0], box[1]));
   };
-  const sizePicker = sizing ?? { value: ownSizing, onChange: resizeBoard, aspect: undefined };
+  const askResize = (v: Sizing) => {
+    if (v.mode !== 'custom' && v.mode === ownSizing.mode) return; // 就是现在这块板
+    if (onResizeNoSource) onResizeNoSource(v, () => resizeBoard(v));
+    else resizeBoard(v);
+  };
+  const sizePicker = sizing ?? { value: ownSizing, onChange: askResize, aspect: undefined };
   // 颜色数量：刚生成时的色数在滑块正中，左半 2…它，右半它…原图最多能出的色数。松手就生效，都能撤销：
   // 往左 = 用量少的颜色并进最接近的颜色（保留手改）；往右 = 从多色版合并到这个色数（多色版第一次往右拉时才算，算的时候转圈）
   const [merged, setMerged] = useState<{ changes: Map<number, [string | null, string | null]>; from: number } | null>(null);
@@ -1595,6 +1679,24 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
     window.clearTimeout(railTipTimer.current);
     setRailTip(null);
   };
+  const toggleBeading = () => {
+    if (beading) {
+      setBeading(false);
+      setFocus(null);
+      setBeadNote(null);
+      return;
+    }
+    setTool('pan'); // 浮着的内容先放下
+    setCard(null);
+    setPicker(null);
+    setMergeOpen(false);
+    setSizeOpen(false);
+    setOutlineOpen(false);
+    setAdjustOpen(false);
+    setBeading(true);
+    // 一打开就亮着第一个没拼的色号，直接能开始
+    setFocus(f => (f && !doneSet.has(f) ? f : legend.find(l => !doneSet.has(l.code))?.code ?? null));
+  };
   const editing = tool !== 'pan';
   // 看图区里浮着的按钮（选区操作条、文字框手柄）自己处理点击，不算点在图纸上
   const onSheet = <E extends ReactMouseEvent<HTMLElement>>(fn: (e: E) => void) => (e: E) => {
@@ -1606,10 +1708,11 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
   return (
     <section className={`result ${collapsed ? 'list-collapsed' : ''}`}>
       {active && (
-        <div className={`toast has-action ${handoff || growNote || notice ? 'show' : ''} ${!handoff && !growNote && notice ? 'notice' : ''} ${!handoff && !growNote && notice && busy ? 'busy' : ''}`} role="status" aria-live="polite">
+        <div className={`toast has-action ${handoff || beadNote || growNote || notice ? 'show' : ''} ${!handoff && !beadNote && !growNote && notice ? 'notice' : ''} ${!handoff && !beadNote && !growNote && notice && busy ? 'busy' : ''}`} role="status" aria-live="polite">
           {handoff && <><span>画笔已换成刚选的 <b>{handoff.code}</b>，直接画吧</span><button onClick={undoHandoff}>不用</button></>}
-          {!handoff && growNote && <span>{growNote}</span>}
-          {!handoff && !growNote && notice}
+          {!handoff && beadNote && <><span>{beadNote.text}</span><button onClick={() => { const n = beadNote; setBeadNote(null); n.run(); }}>{beadNote.label}</button></>}
+          {!handoff && !beadNote && growNote && <span>{growNote}</span>}
+          {!handoff && !beadNote && !growNote && notice}
         </div>
       )}
       <div className="result-main">
@@ -1775,12 +1878,13 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
         );
       })()}
       {/* 左边竖排工具栏：图标 + 字；要用颜色的工具下面跟着当前颜色 */}
-      <div className="tool-rail" ref={railRef} role="toolbar" aria-label="编辑工具" data-guide="tools">
+      <div className={`tool-rail ${beading ? 'locked' : ''}`} ref={railRef} role="toolbar" aria-label="编辑工具" data-guide="tools">
         {TOOLS.map(t => (
           <button
             key={t.id}
             className={tool === t.id ? 'on' : ''}
             onClick={() => setTool(t.id)}
+            disabled={beading}
             aria-pressed={tool === t.id}
             aria-label={`${t.label}（${t.key}）`}
             aria-keyshortcuts={t.key}
@@ -1791,11 +1895,11 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
             <span>{t.label}</span>
           </button>
         ))}
-        <button ref={outlineBtnRef} className={`rail-adjust ${outlined ? 'active' : ''}`} onClick={() => { setOutlineOpen(o => !o); setAdjustOpen(false); }} aria-expanded={outlineOpen} aria-haspopup="true" title={outlined ? `描边 · 已开 ${rings.length} 圈` : '描边：图案外面加几圈豆子'}>
+        <button ref={outlineBtnRef} className={`rail-adjust ${outlined ? 'active' : ''}`} onClick={() => { setOutlineOpen(o => !o); setAdjustOpen(false); }} disabled={beading} aria-expanded={outlineOpen} aria-haspopup="true" title={outlined ? `描边 · 已开 ${rings.length} 圈` : '描边：图案外面加几圈豆子'}>
           {ICON.outline}
           <span>描边</span>
         </button>
-        <button ref={adjustBtnRef} className={`rail-adjust rail-adjust-2 ${adjustOn ? 'active' : ''}`} onClick={() => { setAdjustOpen(o => !o); setOutlineOpen(false); }} aria-expanded={adjustOpen} aria-haspopup="true" title={adjustOn ? `图片调整 · 已开 ${adjustOn} 项` : '图片调整：移除背景、镜像、降噪'}>
+        <button ref={adjustBtnRef} className={`rail-adjust rail-adjust-2 ${adjustOn ? 'active' : ''}`} onClick={() => { setAdjustOpen(o => !o); setOutlineOpen(false); }} disabled={beading} aria-expanded={adjustOpen} aria-haspopup="true" title={adjustOn ? `图片调整 · 已开 ${adjustOn} 项` : '图片调整：移除背景、镜像、降噪'}>
           {ICON.adjust}
           <span>调整</span>
         </button>
@@ -1807,6 +1911,7 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
             setPicker({ mode: 'brush' });
           }}
           title="换一种颜色"
+          disabled={beading}
         >
           <i style={{ background: colorOf(color).hex }} />
           <span>{color}</span>
@@ -1898,8 +2003,8 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
       )}
       {/* 浮在图纸角上：左下撤销重做，右下缩放 */}
       <div className="float-bar left">
-        <button className="float-btn" onClick={() => onHistory(undo(history))} disabled={!history.past.length} title="撤销（⌘Z）" aria-label="撤销">{ICON.undo}</button>
-        <button className="float-btn" onClick={() => onHistory(redo(history))} disabled={!history.future.length} title="重做（⇧⌘Z）" aria-label="重做">{ICON.redo}</button>
+        <button className="float-btn" onClick={() => onHistory(undo(history))} disabled={beading || !history.past.length} title="撤销（⌘Z）" aria-label="撤销">{ICON.undo}</button>
+        <button className="float-btn" onClick={() => onHistory(redo(history))} disabled={beading || !history.future.length} title="重做（⇧⌘Z）" aria-label="重做">{ICON.redo}</button>
       </div>
       {/* 成品预览（眼睛）放最左：引导第 4 步只亮它，第 5 步亮右边看图的几个按钮，两步不重叠 */}
       <div className="float-bar right">
@@ -1933,7 +2038,7 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
 
       </div>
 
-      <aside className="bead-list" ref={beadListRef} aria-label="色号清单" data-guide="beads" style={sideCol ? ({ '--side-w': `${sideCol.w}px`, '--side-pad-r': `${sideCol.padR}px` } as CSSProperties) : undefined}>
+      <aside className={`bead-list ${beading ? 'beading' : ''}`} ref={beadListRef} aria-label="色号清单" data-guide="beads" style={sideCol ? ({ '--side-w': `${sideCol.w}px`, '--side-pad-r': `${sideCol.padR}px` } as CSSProperties) : undefined}>
         {narrow && <ScrollBar target={stripRef} axis="x" deps={[legend.length]} />}
         <div className="bead-list-head">
           <span className="kicker">色号清单</span>
@@ -1944,21 +2049,28 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
         {/* 表头：最左是俯视的标志（和下面的色块一样是个圆、竖着对齐），「色号」对齐下面的色号文字 */}
         <div className="bead-cols" aria-hidden><Logo size={20} phi={Math.PI / 2} /><span>色号</span><span>用量</span></div>
         <ul ref={stripRef}>
-          {legend.map(l => (
-            <li key={l.code} className={listSelected === l.code ? 'on' : ''}>
-              <button className="bead-row" onClick={() => { if (longPressed.current) { longPressed.current = false; return; } pickFromList(l.code); }} {...longPress(l.code)} onContextMenu={e => e.preventDefault()} aria-pressed={listSelected === l.code} title={painting ? `用 ${l.code} 画（${l.count} 颗）` : `只看 ${l.code}（${l.count} 颗）`}>
-                <span className="bead-swatch" style={{ background: colorOf(l.code).hex }} />
-                <b>{l.code}</b>
-                <span className="num">{l.count}</span>
-              </button>
-              <button className="bead-more" onClick={() => setCard(l.code)} aria-label={`替换或删掉 ${l.code}`} title="替换或删掉这个色号">⋯</button>
-            </li>
-          ))}
+          {legend.map(l => {
+            // 开拼：拼完的打实心 ✓、整行变淡；正亮着、还没拼的打空心 ✓（再点一下就拼完）
+            const mark = !beading ? '' : doneSet.has(l.code) ? 'done' : focus === l.code ? 'cur' : '';
+            return (
+              <li key={l.code} className={`${listSelected === l.code ? 'on' : ''} ${mark}`}>
+                <button className="bead-row" onClick={() => { if (longPressed.current) { longPressed.current = false; return; } pickFromList(l.code); }} {...(beading ? {} : longPress(l.code))} onContextMenu={e => e.preventDefault()} aria-pressed={listSelected === l.code}
+                  aria-label={!beading ? undefined : mark === 'done' ? `${l.code}，已拼完` : mark === 'cur' ? `${l.code}，${l.count} 颗，再点一下标成拼完` : `${l.code}，${l.count} 颗`}
+                  title={beading ? undefined : painting ? `用 ${l.code} 画（${l.count} 颗）` : `只看 ${l.code}（${l.count} 颗）`}>
+                  <span className="bead-swatch" style={{ background: colorOf(l.code).hex }}>{mark && BEAD_TICK}</span>
+                  <b>{l.code}</b>
+                  <span className="num">{l.count}</span>
+                </button>
+                <button className="bead-more" onClick={() => setCard(l.code)} disabled={beading} aria-label={`替换或删掉 ${l.code}`} title="替换或删掉这个色号">⋯</button>
+              </li>
+            );
+          })}
+          {beading && <li className="bead-reset"><button className="btn link small" onClick={resetDone} disabled={!done.length}>重来</button></li>}
         </ul>
         {/* 颜色数量：平时一行，点开拖滑块；往左减少、往右增加 */}
         {(cur > 2 || colorRange || merged) && (
           <div className={`bead-merge ${mergeOpen ? 'open' : ''}`}>
-            <button className="bead-merge-head" onClick={() => { setMergeOpen(o => !o); setTarget(null); }} aria-expanded={mergeOpen}>
+            <button className="bead-merge-head" onClick={() => { setMergeOpen(o => !o); setTarget(null); }} disabled={beading} aria-expanded={mergeOpen}>
               <span>颜色数量</span>
               <b>{mergeOpen ? targetN : cur}<small>色</small></b>
               <i className="caret" aria-hidden />
@@ -1977,14 +2089,22 @@ export function Editor({ history, onHistory, finishedPreview, style, fullBoard, 
             )}
           </div>
         )}
-        {/* 豆板尺寸：和颜色数量一样平时一行，点开换。有原图按新尺寸重新生成；没有原图就把图案原样换到别的豆板上 */}
+        {/* 豆板尺寸：和颜色数量一样平时一行，点开换。有原图按新尺寸重新生成；没有原图先问一句（见 askResize） */}
         <div className={`bead-merge ${sizeOpen ? 'open' : ''}`}>
-          <button className="bead-merge-head size-head" onClick={() => setSizeOpen(o => !o)} aria-expanded={sizeOpen}>
+          <button className="bead-merge-head size-head" onClick={() => setSizeOpen(o => !o)} disabled={beading} aria-expanded={sizeOpen}>
             <span>{sizing ? '换尺寸' : '豆板尺寸'}</span>
             <b>{boardShort}</b>
             <i className="caret" aria-hidden />
           </button>
-          {sizeOpen && <SizePicker value={sizePicker.value} onChange={sizePicker.onChange} aspect={sizePicker.aspect} disabled={busy} column applyLabel={sizing ? '重新生成' : '应用'} />}
+          {sizeOpen && <SizePicker value={sizePicker.value} onChange={sizePicker.onChange} aspect={sizePicker.aspect} disabled={busy && !sizing?.live} column applyLabel={sizing ? '重新生成' : '应用'} />}
+        </div>
+        {/* 开拼：照着拼时打开，右边是拼完的色数 / 总色数 */}
+        <div className="bead-go">
+          <button className="switch-row" role="switch" aria-checked={beading} onClick={toggleBeading} disabled={busy} aria-label={`开拼，拼完 ${done.length} 色，共 ${legend.length} 色`}>
+            <span><b>开拼</b></span>
+            <small>{done.length}/{legend.length}</small>
+            <i aria-hidden />
+          </button>
         </div>
       </aside>
 

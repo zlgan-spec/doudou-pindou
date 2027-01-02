@@ -1,0 +1,6 @@
+[
+  { "rule": "secret-param", "file": "README.md", "reason": "小红书帖子的网页链接，去掉分享参数后未登录打不开；参数不是登录凭证", "date": "2026-12-31" },
+  { "rule": "secret-param", "file": "README.en.md", "reason": "小红书帖子的网页链接，去掉分享参数后未登录打不开；参数不是登录凭证", "date": "2026-12-31" },
+  { "rule": "github-account", "file": "vite.config.ts", "reason": "公开仓库自己的网址，写在给搜索引擎看的结构化数据里；README 里本来就有", "date": "2027-01-02" },
+  { "rule": "github-account", "file": "dist/index.html", "reason": "公开仓库自己的网址，写在给搜索引擎看的结构化数据里；README 里本来就有", "date": "2027-01-02" }
+]

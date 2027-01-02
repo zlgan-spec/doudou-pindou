@@ -21,6 +21,9 @@ npm run build      # 类型检查 + 打包
 ```
 
 - 代码结构：`src/core/` 是出图核心（纯计算，不依赖页面），`src/render/` 画图纸，`src/ui/` 是页面，`src/workers/` 是后台线程，`src/platform/` 是渠道适配层（`web/` 网站、`xhs/` 小红书小工具，同一个接口 `types.ts`）。页面里凡是「这个渠道怎么做」的事（存储、保存图纸、抠图、外链、文案）只问 `platform`，不自己判断环境
+- 首页不等整份图纸库：构建时把图纸轨道要摆的几十张挑出来，写成 `patterns/home.json`（挑法在 `scripts/home-rail.mjs`，摆哪几张在 `src/ui/homeRail.json`），首页只读这一份；整份 `patterns/index.json` 等首页画好一会儿之后才在空闲时读（开了省流量或网速是 2G 就等用户要进图纸库了再读，见 `src/ui/homeRail.ts`），读的时候分成小段、中间让出线程（`src/ui/slices.ts`），页面不会卡住
+- 图纸列表的卡片分批放进页面、缩略图滚到跟前才画（`src/ui/PatternBrowser.tsx`）。以后加长列表沿用这一套，不要一次把几百张都放进去
+- 给搜索引擎和分享卡片看的标签由构建加上（`vite.config.ts` 的 `seoTags`，只在网站版）：标题和描述只写在 `index.html` 里；要写完整网址的几项（canonical、`og:url`、`og:image`、`sitemap.xml`）在 GitHub Actions 里按仓库地址自动拼，用自己的域名时设 `SITE_URL=https://example.com/`，本地构建不写这几项。分享图是 `public/og.png`（1200×630）
 - 提交说明用 `feat:` / `fix:` / `docs:` / `chore:` 加一句话，例如 `fix: 修复缩放卡顿`
 - 改了出图逻辑，请确认 52 / 78 / 104 的出图结果没有意外变化，并跑一遍 `npm test`
 
@@ -46,7 +49,9 @@ npm run build      # 类型检查 + 打包
 
 ### 小红书小工具版
 
-同一份代码的另一个构建（`vite build --mode xhs`，产物在 `dist-xhs/`）：没有抠图模型和后台线程、图纸库打进包里（只带作者 DouDou、出处以「AI 原创」开头或就是「原创」的图纸；另收 scripts/xhs-stardew-ids.json 明确列出的 146 张星露谷物语图纸，作者留空、出处保持「星露谷物语」，不按系列名或 ID 前缀放开其他图纸；原图用 macOS 自带的 `sips` 压成长边 360 的 JPG 一起打进包，拿去改后也能开原图对照）、保存图纸走平台的存相册接口、兼容 Chrome 61。
+同一份代码的另一个构建（`vite build --mode xhs`，产物在 `dist-xhs/`）：没有抠图模型和后台线程、图纸库带进包里（只带作者 DouDou、出处以「AI 原创」开头或就是「原创」的图纸；另收 scripts/xhs-stardew-ids.json 明确列出的 146 张星露谷物语图纸，作者留空、出处保持「星露谷物语」，不按系列名或 ID 前缀放开其他图纸；原图用 macOS 自带的 `sips` 压成长边 360 的 JPG 一起打进包，拿去改后也能开原图对照）、保存图纸走平台的存相册接口、兼容 Chrome 61。
+
+图纸不打进启动脚本（原样打进去启动脚本有 8 MB 多，平台建议单个文本文件 2 MiB 以内）：格子换成紧凑写法、分成几段，各放一个只有一句话的经典脚本（`library-1-<哈希>.js`……，排在启动脚本前面），启动时只是读进几段文字，进了图纸库才读成图纸。打包在 `scripts/library-pack.mjs`，读在 `src/ui/libraryPack.ts`（`src/ui/library.ts` 直接从紧凑写法读出格子），两边的符号表要一样；`tests/library-pack.test.ts` 拿整份图纸库打包再读，逐张和 `index.json` 核对。
 
 ```bash
 npm run build:xhs   # 类型检查 + 构建

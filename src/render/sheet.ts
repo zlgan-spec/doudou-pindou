@@ -26,6 +26,10 @@ export function sheetLogoReady(): Promise<void> {
   return logoReady;
 }
 void sheetLogoReady(); // 页面一打开就先加载，第一次出图纸时多半已经好了
+/** 加载好的标志图；还没好返回 null（成品图右下角的署名也用它） */
+export function sheetLogo(): HTMLImageElement | null {
+  return logoImg;
+}
 
 export interface SheetOptions {
   mirrored?: boolean;
@@ -50,7 +54,8 @@ export interface SheetLayout {
 }
 
 const BOARD = SIZES.large.board; // 拼大图用的板
-const FONT = '"Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif';
+export const SHEET_FONT = '"Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif';
+const FONT = SHEET_FONT;
 const THIN_LINE = '#d4d4d4';
 const THICK_LINE = '#262626';
 const AXIS_TEXT = '#6e6e73'; // 坐标条有底色后数字要深一点才看得清

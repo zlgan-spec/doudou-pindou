@@ -3,13 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="上传一张图片，一键生成标准拼豆图纸：整块豆板、每格色号、MARD 色卡和用量。图片只在你的浏览器里处理。" />
+    <!-- 标题和这句描述也用在分享卡片和结构化数据里（vite.config.ts 的 seoTags）：只写事实 -->
+    <meta name="description" content="免费、开源的拼豆图纸工具：上传一张图片，生成带色号的拼豆图纸（MARD 221 色），标好每种颜色要几颗。图片只在你的浏览器里处理，不上传。" />
     <title>DouDou · 拼豆图纸</title>
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <!-- 转了 8 秒还没打开（浏览器太旧、脚本没下完、启动出错）：转圈下面出一句怎么办。只靠这段样式，脚本跑不了也能出现；
+         已经知道打不开时（vite.config.ts 的 BOOT_GUARD 给 <html> 加 boot-failed）不等，马上出 -->
+    <style>
+      .boot-late { position: absolute; top: 184px; left: 24px; right: 24px; margin: 0; text-align: center; font-size: 14px; line-height: 1.6; color: var(--muted, #737373); opacity: 0; }
+      .boot-late a { color: inherit; }
+      #root > .boot-late { animation: boot-late 1ms 8s forwards !important; } /* !important：开了「减少动态效果」也要出现 */
+      .boot-failed #root > .boot-late { animation: none !important; opacity: 1; }
+      .boot-failed #root > .boot { visibility: hidden; } /* 已经知道打不开：不再转圈 */
+      @keyframes boot-late { to { opacity: 1; } }
+      .no-script { max-width: 560px; margin: 96px auto; padding: 0 24px; font: 16px/1.7 system-ui, sans-serif; }
+      .no-script h1 { font-size: 22px; }
+    </style>
   </head>
   <body>
     <!-- 脚本还没下完时先转圈（只靠样式表，不用脚本）；页面画出来时 React 会把它换掉 -->
-    <div id="root"><p class="status busy boot" role="status" aria-label="正在打开"></p></div>
+    <div id="root">
+      <p class="status busy boot" role="status" aria-label="正在打开"></p>
+      <p class="boot-late">打不开？<a href="">刷新</a>试试，或换个新版浏览器。</p>
+    </div>
+    <!-- 不跑脚本的访客和搜索引擎看到的一段说明 -->
+    <noscript>
+      <style>#root { display: none; }</style>
+      <div class="no-script">
+        <h1>DouDou · 拼豆图纸</h1>
+        <p>免费、开源的拼豆图纸工具：上传一张图片，生成带色号的拼豆图纸（MARD 221 色），标好每种颜色要几颗；也可以直接用图纸库里的现成图纸。图片只在你的浏览器里处理，不上传。</p>
+        <p>这个页面需要打开 JavaScript 才能用。</p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

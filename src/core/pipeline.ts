@@ -18,6 +18,8 @@ export interface PatternOptions {
   maxColors?: number;
   /** 自定义尺寸：图案按比例放进 w×h 颗以内（不留边），再放到能装下它的豆板上；超过 104 用几块 104 板拼。size 只管色数和清理力度 */
   fit?: { w: number; h: number };
+  /** 像素画：板上放得下 2 倍以上就整数倍放大（一格变 2×2、3×3…，不糊）；不给就 1:1。选了固定豆板、自定义宽高时用 */
+  enlarge?: boolean;
   /** 照片：平滑力度倍数（默认 1），见 PhotoOptions.smooth */
   smooth?: number;
 }
@@ -35,6 +37,65 @@ export interface PatternInput {
 export function resolveKind(input: PatternInput): InputKind {
   if (input.pixelArt) return 'pixel';
   return input.kind ?? classifyInput(input.image, input.mask);
+}
+
+/**
+ * 裁掉四周全透明的空边，没有空边就原样返回。保留背景时整张图按比例放进豆板，
+ * 素材四周的空边不裁的话，图案会跟着缩小，空边多的图在大板上只剩中间一小块
+ */
+export function trimClear(image: RgbaImage): RgbaImage {
+  const { width: w, height: h, data } = image;
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] < 128) continue;
+      if (x < x0) x0 = x;
+      if (x >= x1) x1 = x + 1;
+      if (y < y0) y0 = y;
+      y1 = y + 1;
+    }
+  }
+  const cw = x1 - x0, ch = y1 - y0;
+  if (cw <= 0 || (cw === w && ch === h)) return image;
+  const out = new Uint8ClampedArray(cw * ch * 4);
+  for (let y = 0; y < ch; y++) {
+    const from = ((y0 + y) * w + x0) * 4;
+    out.set(data.subarray(from, from + cw * 4), y * cw * 4);
+  }
+  return { width: cw, height: ch, data: out };
+}
+
+/**
+ * 像素画要放进 w×h 的板：四周的白底裁到刚好能多放大一倍就裁，裁了也多不出一倍就原样返回。
+ * 白底也占格子，不裁的话 40 格的图在 78 板上放不下 2 倍，里面的图案就比小一号的板上还小。
+ * 只认四条边全是同一种近白色的底，有颜色的底和画框是画的一部分，不动
+ */
+export function trimForEnlarge(image: RgbaImage, boxW: number, boxH: number): { image: RgbaImage; x: number; y: number } {
+  const { width: w, height: h, data } = image;
+  const same = { image, x: 0, y: 0 };
+  const isBg = (x: number, y: number) => {
+    const i = (y * w + x) * 4;
+    return data[i + 3] >= 128 && [0, 1, 2].every(c => data[i + c] >= 240 && Math.abs(data[i + c] - data[c]) <= 10);
+  };
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (isBg(x, y)) continue;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1);
+    y0 = Math.min(y0, y); y1 = y + 1;
+  }
+  if (x0 === 0 || y0 === 0 || x1 === w || y1 === h || x1 <= x0) return same;
+  const times = (cw: number, ch: number) => Math.floor(Math.min(boxW / cw, boxH / ch));
+  const k = times(x1 - x0, y1 - y0);
+  if (k < 2 || k <= times(w, h)) return same;
+  // 多出来的地方还留白边，图案在中间
+  const span = (from: number, to: number, full: number, box: number): [number, number] => {
+    const n = Math.min(full, Math.floor(box / k));
+    return [Math.max(0, Math.min(full - n, from - Math.floor((n - (to - from)) / 2))), n];
+  };
+  const [x, cw] = span(x0, x1, w, boxW), [y, ch] = span(y0, y1, h, boxH);
+  const out = new Uint8ClampedArray(cw * ch * 4);
+  for (let r = 0; r < ch; r++) out.set(data.subarray(((y + r) * w + x) * 4, ((y + r) * w + x + cw) * 4), r * cw * 4);
+  return { image: { width: cw, height: ch, data: out }, x, y };
 }
 
 // ---------- 1. 取样：按 4 倍格子精度取子像素 ----------
@@ -568,7 +629,7 @@ function beadsForClusters(cl: PixelClusters, w: number, h: number): string[] {
 
 /**
  * 像素画保真路径：每个像素就是作者摆好的一颗豆，只做"找最接近的 MARD 色号"和轻微的 JPEG 去噪。
- * 主体放得下就 1:1 放；放不下才按整数倍缩小（像素画缩小只能走整数倍，否则线条会断）。
+ * 主体放得下就 1:1 放（enlarge 时放大到放得下的最大整数倍）；放不下才按整数倍缩小（像素画缩放只能走整数倍，否则线条会断）。
  */
 function generateFromPixelArt(input: PatternInput, options: PatternOptions): Grid {
   const size = SIZES[options.size];
@@ -578,6 +639,7 @@ function generateFromPixelArt(input: PatternInput, options: PatternOptions): Gri
   const boxW = options.fit?.w ?? size.board, boxH = options.fit?.h ?? size.board;
   const factor = Math.max(1, Math.ceil(bw / boxW), Math.ceil(bh / boxH));
   const gw = Math.ceil(bw / factor), gh = Math.ceil(bh / factor);
+  const k = options.enlarge ? Math.max(1, Math.min(Math.floor(boxW / gw), Math.floor(boxH / gh))) : 1;
   // 色彩归一：JPEG 会把一块平涂色打散成几十种相近色。先把所有主体像素按颜色聚成几类，再把每一类配到色号。
   const clusters = clusterPixels(image, mask, PIXEL_ART_CLUSTER_RADIUS);
   const clusterCode = beadsForClusters(clusters, image.width, image.height);
@@ -604,9 +666,12 @@ function generateFromPixelArt(input: PatternInput, options: PatternOptions): Gri
   }
   let out = mergeNearDuplicates(codes, 0.035); // 只合并 JPEG 噪点级别的差异
   out = mergeFaintSpecks(out, gw, gh); // 面里和底色只差一点深浅的 1–2 颗碎块并回底色
-  out = mergeRareColors(out, MIN_BEADS_PER_COLOR);
+  out = mergeRareColors(out, Math.ceil(MIN_BEADS_PER_COLOR / (k * k))); // 按放大后的颗数算：一格放大成 4 颗就够单买一包，眼睛里只有一两格的颜色留得住
   out = capColors(out, options.maxColors ?? MAX_COLORS); // 像素画一格一豆还原，颜色按作者画的来，不按豆板砍
-  return placeOnBoard(out, gw, gh, options.fit ? undefined : size.board);
+  // 先按原来的格子清好杂点，最后才放大
+  const w = gw * k, h = gh * k;
+  if (k > 1) out = Array.from({ length: w * h }, (_, i) => out[Math.floor(Math.floor(i / w) / k) * gw + Math.floor((i % w) / k)]);
+  return placeOnBoard(out, w, h, options.fit ? undefined : size.board);
 }
 
 // ---------- 线稿：带深色线条的平涂图（AI 画的像素风、贴纸） ----------

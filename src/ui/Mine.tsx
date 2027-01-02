@@ -1,13 +1,16 @@
 // 我的收藏（顶部导航里单独一个按钮）：用户所有的图纸——做豆图里生成的、图纸库里「改图纸」的都自动存在这里，最近改过的在前。
-// 和图纸库一样搜索、按标签筛、点图放大；大图下面看成品 / 改图纸 / 存相册，取消收藏；右上角「选择」可以一次取消几张，取消后能撤销。
+// 和图纸库一样搜索、按标签筛、点图放大；大图下面看成品 / 改图纸 / 存相册，取消收藏；右上角「选择」可以一次取消几张（取消后能撤销），
+// 也可以勾几张「算豆子」，看合起来要备哪些色号（选择条和备豆清单在 PatternBrowser 里）。
 // 能下载文件的渠道（网站版）还有导出 / 导入备份；小工具版没有（不能下载文件，选图器也只能选图片）。
 import { platform } from '@platform';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { nameInSeries } from './library';
 import { NoteToast } from './NoteToast';
 import { downloadSheet, PatternBrowser, SheetExportButton, type BrowserItem } from './PatternBrowser';
 import { dateStamp } from './pngData';
-import { deletePatterns, exportPatterns, importPatterns, listPatterns, restorePatterns, subscribe, type PatternEntry } from './store';
+import { SDV } from './sdv';
+import { deletePatterns, displayName, exportPatterns, importPatterns, listPatterns, restorePatterns, subscribe, type PatternEntry } from './store';
 
 interface Props {
   onOpen: (entry: PatternEntry) => void;
@@ -42,7 +45,12 @@ export function Mine({ onOpen }: Props) {
     }
   };
 
-  const items = useMemo((): BrowserItem[] => entries.map(e => ({ id: e.id, name: e.name, tags: e.tags ?? [], grid: e.grid, mirrored: e.mirrored, thumb: e.thumb })), [entries]);
+  // 大图标题写全名（没起名的写日期）；卡片只有一行，星露谷的整板去掉系列名，不然几张都截成「星露谷物语…」。存着的名字都不动
+  const items = useMemo((): BrowserItem[] => entries.map(e => {
+    const shown = displayName(e);
+    const short = nameInSeries(shown, SDV.name);
+    return { id: e.id, name: e.name, label: shown === e.name ? undefined : shown, card: short === shown ? undefined : short, tags: e.tags ?? [], grid: e.grid, mirrored: e.mirrored, thumb: e.thumb };
+  }), [entries]);
   const byId = (id: string) => entries.find(e => e.id === id);
 
   // 取消收藏不弹框：底部提示几秒，点「撤销」原样放回
@@ -50,7 +58,7 @@ export function Mine({ onOpen }: Props) {
     const gone = deletePatterns(ids);
     if (!gone.length) return;
     setUndoOf(gone);
-    setNote(gone.length === 1 ? `已取消收藏「${gone[0].name}」` : `已取消收藏 ${gone.length} 张`);
+    setNote(gone.length === 1 ? `已取消收藏「${displayName(gone[0])}」` : `已取消收藏 ${gone.length} 张`);
   };
   const unstar = (entry: PatternEntry, close: () => void) => {
     close();

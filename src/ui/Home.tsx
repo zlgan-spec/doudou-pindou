@@ -7,6 +7,7 @@ import { DouWord } from './DouWord';
 import { isHeic } from './loadImage';
 import { Logo } from './Logo';
 import { HomeShowcase, type ShowcaseVariant } from './HomeShowcase';
+import { warmLibrary } from './homeRail';
 
 // 标题下面的系列封面轨道（G，2026-12-05 定）。本地开发时还能用 ?home=A…F 看之前那几版对比
 const SHOWCASE: ShowcaseVariant = (import.meta.env.DEV && (new URLSearchParams(window.location.search).get('home') as ShowcaseVariant | null)) || 'G';
@@ -42,13 +43,14 @@ export function Home({ onFile }: Props) {
       <HeroCrosshair />
       <div className="hero-center">
         <h1 className="display hero-title enter" style={d(1)} aria-label="万物皆可 DOU"><span className="line">万物皆可<DouWord /><span className="title-bead" aria-hidden><Logo size={96} animated /></span></span></h1>
-        <p className="lede enter" style={d(2)}><span className="phrase">从一张图片开始</span><span className="phrase">我们和 DouDou 的无限创意</span></p>
+        <p className="lede enter" style={d(2)}><span className="phrase">一张图片，变成拼豆图纸</span><span className="phrase">免费 · 图片不上传</span></p>
         {dragging ? (
           <p className="hero-drop-hint">松手，就用这张图开始</p>
         ) : (
           <div className="hero-actions enter" style={d(3)}>
             <a className="btn primary pill caps" href="#/make">开始做图纸</a>
-            <a className="btn accent pill caps" href="#/patterns">看看图纸库</a>
+            {/* 首页不读整份图纸库：鼠标、手指、焦点落到这个按钮上才开始读，点下去时已经在路上了 */}
+            <a className="btn accent pill caps" href="#/patterns" onPointerEnter={warmLibrary} onTouchStart={warmLibrary} onFocus={warmLibrary}>看看图纸库</a>
             {/* 小工具版：把小工具卡片发给站内好友（客户端 9.53+ 才有，没有就不出现） */}
           </div>
         )}

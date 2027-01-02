@@ -5,8 +5,10 @@
 // 系列：文件顶部的 series 清单写系列名、说明、封面，清单顺序就是显示顺序；每张图纸用 series 字段写它属于哪个系列。
 import { cardFromMask, type CardLayer } from '../core/cardLayer';
 import { SIZES, boardFor, type SizeId } from '../core/config';
-import { contentBounds, placeOnBoard, type Grid } from '../core/grid';
+import { beadCount, contentBounds, legendOf, placeOnBoard, type Grid } from '../core/grid';
 import { isValidCode } from '../core/palette';
+import { cellsFromRuns, unpackMask } from './libraryPack';
+import { inSlices } from './slices';
 import TAG_GROUPS from './tags.json';
 import { platform } from '@platform';
 
@@ -117,6 +119,12 @@ export function sizeOf(grid: Grid): SizeId | null {
   return boardFor(grid.width, grid.height);
 }
 
+/** 「新手小图」的规则：放在 52 板上，颜色和颗数都不多，买得齐、拼得完 */
+export const EASY_MAX = { colors: 15, beads: 1500 };
+export function isEasy(grid: Grid): boolean {
+  return sizeOf(grid) === 'small' && beadCount(grid) <= EASY_MAX.beads && legendOf(grid).length <= EASY_MAX.colors;
+}
+
 /** 按尺寸规则放到能装下图案的最小豆板上；超过 104×104 返回 null */
 function toBoard(grid: Grid): Grid | null {
   const b = contentBounds(grid);
@@ -137,21 +145,37 @@ function decode(o: Record<string, unknown>): LibraryPattern | null {
   if (!ID.test(id)) return null;
   const colors = o.colors, rows = o.rows;
   if (!Array.isArray(colors) || colors.length > DIGITS.length || !colors.every(c => typeof c === 'string' && isValidCode(c))) return null;
-  if (!Array.isArray(rows) || rows.length < 1 || rows.length > MAX_SIDE || !rows.every(r => typeof r === 'string')) return null;
-  const width = (rows[0] as string).length, height = rows.length;
-  if (width < 1 || width > MAX_SIDE) return null;
-  const cells: (string | null)[] = [];
-  for (const row of rows as string[]) {
-    if (row.length !== width) return null;
-    for (const ch of row) {
-      if (ch === '.') { cells.push(null); continue; }
-      const i = DIGITS.indexOf(ch);
-      if (i < 0 || i >= colors.length) return null;
-      cells.push(colors[i] as string);
+  // 字符 → 色号先列成一张按字符编码查的表：整份图纸库四百多万格，逐格到 DIGITS 里找位置，读库要多花一倍时间
+  const byChar: Array<string | null | undefined> = [];
+  byChar[46] = null; // '.'
+  for (let i = 0; i < colors.length; i++) byChar[DIGITS.charCodeAt(i)] = colors[i] as string;
+  let width: number, cells: (string | null)[], mask = o.cardMask;
+  if (rows === undefined && typeof o.r === 'string' && typeof o.w === 'number') {
+    // 紧凑写法（小工具包里的图纸库，见 libraryPack.ts）：直接读出格子，规矩和下面一行行读的一样
+    width = o.w;
+    if (!Number.isInteger(width) || width < 1 || width > MAX_SIDE) return null;
+    const got = cellsFromRuns(o.r, byChar, width * MAX_SIDE);
+    if (!got || !got.length || got.length % width) return null;
+    cells = got;
+    if (mask === undefined && typeof o.m === 'string') mask = unpackMask(o.m, width);
+  } else {
+    if (!Array.isArray(rows) || rows.length < 1 || rows.length > MAX_SIDE || !rows.every(r => typeof r === 'string')) return null;
+    width = (rows[0] as string).length;
+    if (width < 1 || width > MAX_SIDE) return null;
+    cells = new Array<string | null>(width * rows.length);
+    let at = 0;
+    for (const row of rows as string[]) {
+      if (row.length !== width) return null;
+      for (let x = 0; x < width; x++) {
+        const c = byChar[row.charCodeAt(x)];
+        if (c === undefined) return null;
+        cells[at++] = c;
+      }
     }
   }
+  const height = cells.length / width;
   const rawGrid = { width, height, cells };
-  const card = cardFromMask(o.cardMask, rawGrid, o.mirrored === true);
+  const card = cardFromMask(mask, rawGrid, o.mirrored === true);
   const grid = toBoard(rawGrid);
   if (!grid) return null;
   let cardLayer: CardLayer | undefined;
@@ -212,29 +236,53 @@ export function placeAfter<T extends { series: LibrarySeries }>(list: T[]): T[] 
 
 const objects = (list: unknown): Record<string, unknown>[] => (Array.isArray(list) ? list.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : []);
 
-/** 检查整份图纸库：格式不对的条目跳过，id 重复的只留第一个，写了清单里没有的系列当没写 */
-export function parseLibrary(data: unknown): Library {
-  const raw = (data ?? {}) as { patterns?: unknown; series?: unknown };
+function readSeries(raw: { series?: unknown }): LibrarySeries[] {
   const seen = new Set<string>();
-  const series = objects(raw.series).flatMap(o => {
+  return objects(raw.series).flatMap(o => {
     const sr = decodeSeries(o);
     if (!sr || seen.has(sr.id)) return [];
     seen.add(sr.id);
     return [sr];
   });
-  seen.clear();
-  const patterns = objects(raw.patterns).flatMap(o => {
+}
+
+/** 一张张读图纸：读得出来、id 没见过的放进 into */
+function patternReader(series: LibrarySeries[], into: LibraryPattern[]): (o: Record<string, unknown>) => void {
+  const seen = new Set<string>();
+  const known = new Set(series.map(sr => sr.id));
+  return o => {
     const p = decode(o);
-    if (!p || seen.has(p.id)) return [];
+    if (!p || seen.has(p.id)) return;
     seen.add(p.id);
-    return [{ ...p, series: series.some(sr => sr.id === p.series) ? p.series : null }];
-  });
+    into.push({ ...p, series: p.series && known.has(p.series) ? p.series : null });
+  };
+}
+
+function finishLibrary(patterns: LibraryPattern[], series: LibrarySeries[]): Library {
   // 另一个尺寸必须指向一张真的在库里、自己不是「另一个尺寸」的图纸，否则当成普通的一张
   const mains = new Set(patterns.filter(p => !p.variantOf).map(p => p.id));
   const fixed = patterns.map(p => (p.variantOf && !mains.has(p.variantOf) ? { ...p, variantOf: null } : p));
   // 另一个尺寸没写原图就用主图的（同一张画出的几个尺寸共用一张原图）
   const refOf = new Map(fixed.filter(p => !p.variantOf).map(p => [p.id, p.ref]));
   return { patterns: fixed.map(p => (p.variantOf && !p.ref ? { ...p, ref: refOf.get(p.variantOf) ?? null } : p)), series };
+}
+
+/** 检查整份图纸库：格式不对的条目跳过，id 重复的只留第一个，写了清单里没有的系列当没写 */
+export function parseLibrary(data: unknown): Library {
+  const raw = (data ?? {}) as { patterns?: unknown; series?: unknown };
+  const series = readSeries(raw);
+  const patterns: LibraryPattern[] = [];
+  objects(raw.patterns).forEach(patternReader(series, patterns));
+  return finishLibrary(patterns, series);
+}
+
+/** 和 parseLibrary 结果一样，只是分成小段读、中间让出线程：整份图纸库一口气读完要一两百毫秒（慢手机上更久），这期间页面点不动 */
+export async function parseLibraryInSlices(data: unknown): Promise<Library> {
+  const raw = (data ?? {}) as { patterns?: unknown; series?: unknown };
+  const series = readSeries(raw);
+  const patterns: LibraryPattern[] = [];
+  await inSlices(objects(raw.patterns), patternReader(series, patterns));
+  return finishLibrary(patterns, series);
 }
 
 /** 同一张图的各个尺寸：主图加上指向它的那些，从小到大排。只有一个尺寸的不在返回里 */
@@ -265,7 +313,7 @@ export function loadLibrary(retry = false): Promise<Library> {
   if (retry) cache = null;
   const p = (cache ??= platform.loadLibraryData().then(data => {
     if (data == null) throw new Error('图纸库读不到');
-    return parseLibrary(data);
+    return parseLibraryInSlices(data);
   }));
   p.catch(() => { if (cache === p) cache = null; });
   return p;

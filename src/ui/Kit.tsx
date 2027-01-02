@@ -118,6 +118,100 @@ export default function Kit() {
           </ul>
         </Block>
 
+        <Block title="小卡片网格（.pattern-grid.mini：星露谷的单素材，一行多放几个）">
+          <ul className="color-grid pattern-grid mini" style={{ maxWidth: 560 }}>
+            {['祝尼魔', '白色母鸡', '村民武器的名字很长'].map(name => (
+              <li key={name}><button aria-label={`小卡片示例 ${name}`}><span className="color-chip pattern-thumb clear"><img src={THUMB} alt="" /><b className="pattern-tag">{name}</b></span></button></li>
+            ))}
+            <li className="pick on"><button aria-label="勾选中的小卡片示例"><span className="color-chip pattern-thumb clear"><img src={THUMB} alt="" /><b className="pattern-tag">选中</b></span></button></li>
+          </ul>
+        </Block>
+
+        <Block title="自带分类的系列标题行（.folder-head.wide：放不下时分类自己横滑，返回和系列名不动）">
+          <div className="color-tools" style={{ position: 'static', margin: 0, padding: 0, maxWidth: 560 }}>
+            <div className="folder-head wide">
+              <button className="btn link folder-up">← <span>全部系列</span></button>
+              <b>星露谷物语</b><small>441</small>
+              <div className="chips sub folder-subs" role="tablist">
+                <span className="paren" aria-hidden>(</span>
+                <button role="tab" aria-selected className="on">精选<small>21</small></button>
+                <span className="sep" aria-hidden>/</span>
+                <button role="tab" aria-selected={false}>村民<small>57</small></button>
+                <span className="sep" aria-hidden>/</span>
+                <button role="tab" aria-selected={false}>整板<small>88</small></button>
+                <span className="paren" aria-hidden>)</span>
+              </div>
+            </div>
+          </div>
+        </Block>
+
+        <Block title="大图里的出处和素材名（.viewer-jump、.viewer-parts）">
+          <div style={{ maxWidth: 300, display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <dl className="viewer-facts">
+              <div><dt>豆子</dt><dd>165 颗</dd></div>
+              <div><dt>出处</dt><dd className="has-jump">星露谷物语 · <button className="viewer-jump">鱼 1 ›</button></dd></div>
+            </dl>
+            <div className="viewer-parts">
+              <button>传说之鱼</button><button>传说之鱼二代</button><button>冰川鱼</button><button disabled>蓝爵植株</button>
+            </div>
+          </div>
+        </Block>
+
+        <Block title="搜不到（.search-empty：一句话 + 热门词 + 做一张）">
+          <div className="search-empty">
+            <p className="color-hint">没找到「pikachu」</p>
+            <div className="hot-words"><button>祝尼魔</button><button>猫</button><button>圣诞</button><button>小樱</button></div>
+            <a className="btn pill" href="#/kit">做一张</a>
+          </div>
+        </Block>
+
+        <Block title="备豆清单（.ask.bead-total）和选择条（.select-bar）">
+          <div style={{ ...row, alignItems: 'flex-start' }}>
+            <div className="ask bead-total" style={still}>
+              <h2>备豆清单</h2>
+              <p className="bead-total-sum">3 张 · 18 色 · 2,345 颗</p>
+              <ul className="bead-total-list">
+                <li className="bead-row"><span className="bead-swatch" style={{ background: '#0a0a0a' }} /><b>H7</b><span className="num">752</span></li>
+                <li className="bead-row"><span className="bead-swatch" style={{ background: '#ffffff' }} /><b>H2</b><span className="num">610</span></li>
+                <li className="bead-row"><span className="bead-swatch" style={{ background: '#f7a072' }} /><b>F15</b><span className="num">114</span></li>
+              </ul>
+              <div className="ask-actions">
+                <button className="btn link">关闭</button>
+                <button className="btn pill">复制</button>
+                <button className="btn primary pill">存相册</button>
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="select-bar" style={still}><span>已选 3 张</span><button className="btn pill" aria-pressed>全选</button><button className="btn pill">取消收藏</button><button className="btn primary pill">算豆子</button></div>
+              <div className="select-bar" style={still}><span className="wide">已选 4 · 52 板 · 23 色</span><button className="btn pill">算豆子</button><button className="btn primary pill">拼一板</button></div>
+            </div>
+          </div>
+        </Block>
+
+        <Block title="拼完标记（开拼：.bead-list.beading 里的 li.cur 空心 ✓、li.done 实心 ✓ 变淡）和开关行（.bead-go）">
+          <aside className="bead-list beading" style={{ position: 'static', height: 'auto', width: 190 }}>
+            <ul>
+              {([['H2', '#ffffff', 2105, 'done'], ['H7', '#0a0a0a', 752, 'done'], ['F15', '#f7a072', 114, 'on cur'], ['A17', '#f4d35e', 107, '']] as const).map(([code, hex, n, mark]) => (
+                <li key={code} className={mark}>
+                  <button className="bead-row" aria-label={`拼完标记示例 ${code}`}>
+                    <span className="bead-swatch" style={{ background: hex }}>{mark && <svg className="bead-tick" viewBox="0 0 16 16" aria-hidden><path d="M4.2 8.4l2.6 2.6 5-5.6" /><path d="M4.2 8.4l2.6 2.6 5-5.6" /></svg>}</span>
+                    <b>{code}</b>
+                    <span className="num">{n}</span>
+                  </button>
+                </li>
+              ))}
+              <li className="bead-reset"><button className="btn link small">重来</button></li>
+            </ul>
+            <div className="bead-go">
+              <button className="switch-row" role="switch" aria-checked>
+                <span><b>开拼</b></span>
+                <small>2/4</small>
+                <i aria-hidden />
+              </button>
+            </div>
+          </aside>
+        </Block>
+
         <Block title="文件夹">
           <ul className="folder-grid" style={{ maxWidth: 440 }}>
             <li>

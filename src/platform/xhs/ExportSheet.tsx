@@ -2,8 +2,9 @@
 // 这样点按钮时图已经是现成的 data URL，可以立刻调平台接口（平台要求由点击直接触发）。
 // 存的图一律写色号（照着拼用），不给开关。
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { kindOf, otherOf } from '../saveKind';
 import type { ExportImage, ExportRequest } from '../types';
-import { albumAvailable, saveDataUrls } from './album';
+import { ALBUM_STUCK, albumAvailable, NO_ALBUM, saveImages } from './album';
 
 let open: ((req: ExportRequest) => void) | null = null;
 /** 任何地方都能调：打开「存到相册」预览 */
@@ -16,7 +17,7 @@ export function ExportHost() {
   const [req, setReq] = useState<ExportRequest | null>(null);
   const [images, setImages] = useState<ExportImage[] | null>(null);
   const [saving, setSaving] = useState(false);
-  // 点了「存相册」15 秒平台还没回话：按钮恢复，让用户能再点一次
+  // 点了「存相册」平台一直没回话（album.ts 限时）：按钮恢复，让用户能再点一次
   const [stuck, setStuck] = useState(false);
 
   useEffect(() => {
@@ -46,9 +47,8 @@ export function ExportHost() {
     if (!images || saving) return;
     setSaving(true);
     setStuck(false);
-    const late = window.setTimeout(() => { setSaving(false); setStuck(true); }, 15000);
     // 同步调用：第一张图的平台接口在这次点击里就发出
-    void saveDataUrls(images.map(i => i.url)).then(n => { window.clearTimeout(late); setSaving(false); setStuck(false); if (n) close(); });
+    void saveImages(images.map(i => i.url), req ? { kind: kindOf(req), other: otherOf(req) } : {}).then(r => { setSaving(false); setStuck(r.stuck); if (r.saved && !r.stuck) close(); });
   };
 
   return (
@@ -58,8 +58,8 @@ export function ExportHost() {
         {images ? <img src={images[0].url} alt={req?.title ?? '图纸预览'} /> : <p className="status busy">正在生成…</p>}
       </div>
       {images && images.length > 1 && <p className="fine">共 {images.length} 张：总览 + 每块板一张</p>}
-      {!albumAvailable() && <p className="fine">在小红书 App 里打开才能存相册</p>}
-      {stuck && <p className="fine">相册没有回应，可以再点一次试试</p>}
+      {!albumAvailable() && <p className="fine">{NO_ALBUM}</p>}
+      {stuck && <p className="fine">{ALBUM_STUCK}</p>}
       <div className="ask-actions">
         <button className="btn link" onClick={close}>取消</button>
         <button className={`btn primary pill ${saving ? 'busy' : ''}`} onClick={save} disabled={!images || saving}>{saving ? '正在保存…' : '存相册'}</button>

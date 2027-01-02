@@ -6,8 +6,12 @@ interface WindowInfo { statusBarHeight?: number; menuButtons?: Record<string, Re
 interface MiniTool { getWindowInfo?: () => Promise<WindowInfo> }
 
 function miniTool(): MiniTool | null {
-  const xhs = (window as unknown as { xhs?: { miniTool?: MiniTool } }).xhs;
-  return (xhs && xhs.miniTool) || null;
+  try {
+    const xhs = (window as unknown as { xhs?: { miniTool?: MiniTool } }).xhs;
+    return (xhs && xhs.miniTool) || null;
+  } catch {
+    return null; // 平台对象还没准备好、一读就报错：当作没有
+  }
 }
 
 function set(top: string): void {
@@ -25,7 +29,9 @@ export async function initSafeArea(): Promise<void> {
   window.addEventListener('orientationchange', () => window.setTimeout(setAppHeight, 300));
   const mt = miniTool();
   if (!mt) return; // 普通浏览器：不留位置
-  set('calc(env(safe-area-inset-top, 20px) + 56px)'); // 先按估计值留出位置，避免一打开就被挡
+  // 先按估计值留出位置，避免一打开就被挡。env() 要 Chrome 69：不认的内核直接给数，不然整个变量作废、用到它的高度全乱
+  const env = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('top', 'env(safe-area-inset-top, 20px)');
+  set(env ? 'calc(env(safe-area-inset-top, 20px) + 56px)' : '76px');
   if (typeof mt.getWindowInfo !== 'function') return;
   try {
     const info = await mt.getWindowInfo();

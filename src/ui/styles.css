@@ -5,7 +5,8 @@
   --surface: #ffffff;
   --ink: #0a0a0a;
   --muted: #737373;
-  --faint: #a3a3a3;
+  --faint: #6f6f6f; /* 小字的浅灰：在白底和 --fill 上对比度都 ≥ 4.5:1 */
+  --off: #a3a3a3; /* 只给不用读的东西：分隔符、点不了的按钮 */
   --line: #e5e5e5;
   --fill: #f5f5f5;
   --card: #fafafa;
@@ -72,7 +73,8 @@
   --surface: #111111;
   --ink: #fafafa;
   --muted: #a3a3a3;
-  --faint: #737373;
+  --faint: #858585;
+  --off: #737373;
   --line: #262626;
   --fill: #171717;
   --card: #141414;
@@ -96,6 +98,7 @@ a { color: inherit; }
 
 /* ---------- 动效：进场上浮，按 --d 依次出现 ---------- */
 @keyframes enter-up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes enter-bar { from { opacity: 0; transform: translate(-50%, 12px); } } /* 水平居中靠 transform 的条：只竖着进场 */
 @keyframes enter-fade { from { opacity: 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 .enter { animation: enter-up 0.7s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 70ms + 60ms); }
@@ -113,6 +116,7 @@ a { color: inherit; }
 /* 顶栏不透明：半透明 + 毛玻璃在有的浏览器里不生效，滚到下面的工具栏、色号清单会透出来和导航叠在一起 */
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
 .app { overflow-x: clip; } /* 边框交点的小方块在窄屏时会探出半个，裁掉免得出横向滚动条（clip 不影响吸顶） */
+@supports not (overflow-x: clip) { html { overflow-x: hidden; } } /* 老内核（Chrome 90、iOS 16 以前）没有 clip：只能写在 html 上，由整个窗口来裁；写在 .app 或 body 上会让顶栏不再吸顶 */
 .topbar-in { max-width: var(--frame); margin: 0 auto; height: 64px; padding: 0 calc(var(--gutter) + 1px); /* +1 = 下面页面外框竖线的宽度，标志和页脚标志对齐 */ display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; } /* 左边导航不让挤；右边剩多少用多少，放不下时图纸名先变窄 */ /* 特例：顶栏内容和外框的 1px 线对齐 */
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: var(--text-xl); letter-spacing: -0.01em; text-decoration: none; color: var(--ink); justify-self: start; }
 .nav-links { position: relative; display: flex; align-items: center; gap: 2px; }
@@ -130,7 +134,7 @@ a { color: inherit; }
 .topbar-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .page-title { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 auto; }
 .page-title .title-input { max-width: 100%; }
-.crumb-sep { margin: 0 2px; color: var(--faint); font-size: var(--text-xl); }
+.crumb-sep { margin: 0 2px; color: var(--off); font-size: var(--text-xl); }
 .title-input { min-width: 0; max-width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius-s); background: none; font-size: var(--text-l); font-weight: 500; color: var(--ink); text-overflow: ellipsis; transition: border-color 0.15s, background 0.15s; }
 .title-input::placeholder { color: var(--muted); font-weight: 400; }
 .title-input:hover { background: var(--fill); }
@@ -260,6 +264,7 @@ a { color: inherit; }
 .dou-word { display: block; flex: none; height: 1.08em; width: auto; aspect-ratio: 328 / 170; margin-left: 0.14em; transform: translateY(0.05em); pointer-events: auto; overflow: visible; } /* 往下挪一点：底部多出的侧面不算进字的中线 */
 /* 大标题的句号用一颗豆子（和站点 logo 同一颗），坐在基线上，鼠标移上去会转一圈 */
 .hero-title { font-size: clamp(44px, 7vw, 96px); /* 特例：大标题随屏宽变；clamp 要留在这里给老安卓出回退，不放进变量 */ }
+@media (max-width: 343px) { .hero-title { font-size: 40px; /* 特例：最窄的手机，44px 会超出左右页边距 */ } }
 .title-bead { display: block; flex: none; width: 0.58em; margin-left: 0.06em; pointer-events: auto; }
 .title-bead .logo { display: block; width: 0.58em; height: 0.58em; }
 .hero-drop-hint { margin: 16px 0 0; padding: 14px 24px; border-radius: var(--radius-pill); background: var(--ink); color: var(--bg); font-size: var(--text-xl); font-weight: 600; }
@@ -298,7 +303,7 @@ a { color: inherit; }
 .sc-d-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--line); }
 .sc-d-dots button.on { width: 20px; background: var(--ink); }
 /* G：系列封面轨道。每张卡片按离中间几张（--d，负数在左）摆：往两边推、缩小、往后转，越远越淡 */
-.sc-rail { gap: 14px; padding-bottom: 0; overflow: hidden; }
+.sc-rail { display: flex; flex-direction: column; gap: 14px; padding-bottom: 0; overflow: hidden; }
 .rail-stage { position: relative; width: 100%; height: calc(var(--rail-card) + 24px); perspective: 900px; touch-action: pan-y; user-select: none; -webkit-user-select: none; --rail-card: 240px; }
 .rail-card { position: absolute; left: 50%; top: 12px; width: var(--rail-card); height: var(--rail-card); margin-left: calc(var(--rail-card) / -2); padding: 18px; border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-2), var(--shadow-0); display: grid; place-items: center; cursor: pointer;
   transform: translateX(calc(var(--d) * 46%)) translateZ(calc(var(--far) * -120px)) rotateY(calc(var(--d) * -14deg)) scale(calc(1 - var(--far) * 0.08));
@@ -514,7 +519,7 @@ a { color: inherit; }
 .text-pop .switch-row em i::after { display: none; }
 .text-pop .btn.block { width: calc(100% - 24px); margin: 6px 12px 6px; border-radius: var(--radius-pill); }
 .ring-list { list-style: none; margin: 2px 0 0; padding: 0 12px; display: flex; flex-direction: column; }
-.ring-list li { display: flex; align-items: center; gap: 8px; height: 38px; border-top: 1px solid var(--line); font-size: var(--text-m); color: var(--muted); }
+.ring-list li { display: flex; align-items: center; gap: 8px; height: 40px; border-top: 1px solid var(--line); font-size: var(--text-m); color: var(--muted); }
 /* 拖动排序的点点：圈数 > 1 才出现；正在拖的那一行铺浅灰底 */
 .ring-grip { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 28px; margin-left: -6px; margin-right: -4px; color: var(--muted); cursor: grab; touch-action: none; }
 .ring-grip:active { cursor: grabbing; }
@@ -524,8 +529,11 @@ a { color: inherit; }
 .ring-color:hover { background: var(--fill); }
 /* 色号最长 3 位（如 M15）：留够最宽色号的位置、左对齐，色块和色号上下对成一列 */
 .ring-list .ring-color span { min-width: 2em; text-align: left; font-variant-numeric: tabular-nums; }
+.ring-list li .ring-color { margin-left: auto; } /* 老内核补间距的规则会盖掉上面的 auto，这里写重一级 */
 .ring-color i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.12); }
 .ring-remove { width: 24px; height: 24px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--muted); font-size: var(--text-xl); line-height: 1; }
+.ring-remove { position: relative; }
+.ring-remove::after { content: ''; position: absolute; top: -8px; right: -8px; bottom: -8px; left: -8px; } /* 点击区 40，看起来还是 24；正好和行高一样，不会点到上下行 */
 .ring-remove:hover { background: var(--fill); color: var(--ink); }
 .ring-add { display: block; width: calc(100% - 24px); margin: 2px 12px 6px; padding: 10px 0; border: 1px dashed var(--line); border-radius: var(--radius-s); background: none; font-size: var(--text-m); color: var(--muted); }
 .ring-add:hover { border-color: var(--ink); color: var(--ink); }
@@ -577,13 +585,13 @@ a { color: inherit; }
 .float-btn:hover:not(:disabled) { background: var(--fill); }
 .float-btn:active:not(:disabled) { transform: scale(0.96); }
 .float-btn.finished-btn[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); } /* 看成品时按钮变黑，一眼知道现在是成品 */
-.float-btn:disabled { color: var(--faint); box-shadow: none; }
+.float-btn:disabled { color: var(--off); box-shadow: none; }
 .float-btn[aria-pressed='true'], .float-btn[aria-pressed='true']:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--on-ink); } /* 按下后悬停也保持深底，白图标才看得见 */
 .float-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .float-zoom { height: var(--control-m); display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-1); overflow: hidden; }
 .float-zoom button { width: 36px; height: 100%; border: 0; background: none; color: var(--ink); font-size: var(--title-s); }
 .float-zoom button:hover:not(:disabled) { background: var(--fill); }
-.float-zoom button:disabled { color: var(--faint); }
+.float-zoom button:disabled { color: var(--off); }
 .zoom-input { width: 52px; height: 30px; border: 0; border-radius: var(--radius-s); background: none; text-align: center; font-size: var(--text-s); color: var(--muted); font-variant-numeric: tabular-nums; cursor: text; transition: background 0.15s; }
 .zoom-input:hover { background: var(--fill); color: var(--ink); }
 .zoom-input:focus { outline: none; background: var(--fill); color: var(--ink); }
@@ -678,9 +686,10 @@ a { color: inherit; }
 .folder-head .btn.link { min-height: 0; padding: 6px 8px 6px 0; margin: -6px 0; font-size: var(--text-m); color: var(--muted); } /* 点击区上下各留 6px，但不把这一行撑高 */
 .folder-head b { font-size: var(--text-l); font-weight: 600; }
 .folder-head > .btn, .folder-head > b, .folder-head > small { flex: none; white-space: nowrap; } /* 右边的筛选放不下时它自己横滑，这几个不挤不折行 */
+.folder-head > b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* 只有系列名能让：放不下用省略号，返回和张数一直看得见 */
 .folder-head small { font-size: var(--text-m); color: var(--muted); font-variant-numeric: tabular-nums; }
 .chips.folder-subs { flex: none; flex-wrap: nowrap; align-items: center; overflow: visible; gap: 4px; margin: 0 0 0 -4px; padding: 0; } /* 紧跟在张数后面，括号括起来（2026-12-05 定）；不横滑。两个类名压过手机版 .chips 的横滑和 margin */
-.folder-subs .paren, .folder-subs .sep { font-size: var(--text-m); color: var(--faint); }
+.folder-subs .paren, .folder-subs .sep { font-size: var(--text-m); color: var(--off); }
 @media (max-width: 359px) { .color-tools .chips.folder-subs button small { display: none; } } /* 小屏放不下：组别只写名字 */
 /* 组别（求生者 / 监管者）是文字，不是按钮：没选是灰字，选中是黑字加粗（2026-12-05 定）。点击区仍和这一行一样高 */
 .color-tools .chips.folder-subs button, .color-tools .chips.folder-subs button.on { flex: none; min-height: var(--tool-h); padding: 0; align-items: center; gap: 2px; white-space: nowrap; background: none; box-shadow: none; border-radius: 0; font-size: var(--text-m); font-weight: 500; color: var(--muted); }
@@ -702,10 +711,15 @@ a { color: inherit; }
 .color-grid li.pick.on > button { outline: 2px solid var(--ink); outline-offset: -2px; } /* 描在卡片里面，不被上面吸顶的工具条盖住 */
 .select-toggle, .select-toggle.btn { flex: none; height: var(--tool-h); min-height: var(--tool-h); padding: 0 14px; font-size: var(--text-m); } /* 和搜索框一样高 */
 .select-toggle.on { background: var(--ink); color: var(--on-ink); }
-.select-bar { position: fixed; left: 50%; bottom: 24px; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 18px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-2); transform: translateX(-50%); white-space: nowrap; animation: enter-up 0.2s var(--ease-out) both; }
+.select-bar { position: fixed; left: 50%; bottom: 24px; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 18px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-2); transform: translateX(-50%); white-space: nowrap; animation: enter-bar 0.2s var(--ease-out) both; }
 .select-bar span { margin-right: 4px; font-size: var(--text-m); color: var(--muted); font-variant-numeric: tabular-nums; }
+.select-bar span { min-width: 5.4em; } /* 按「已选 100 张」留宽；下面按「全不选」留宽：张数、按钮字变了，整条不左右挪 */
+.select-bar .btn:not(.primary) { min-width: 74px; }
 .toast.has-action ~ .select-bar, .select-bar ~ .toast { bottom: 88px; }
 .pattern-tag { position: absolute; left: -6px; bottom: 0; max-width: 80%; padding: 4px 10px 4px 12px; border-radius: 0 var(--radius-s) 0 0; background: var(--surface); box-shadow: var(--shadow-0); font-size: var(--text-m); font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 图给便签让出位置：便签一行字的高度（字号 × 行高 + 上下内边距），小卡片的便签矮一点 */
+.pattern-grid .color-chip.pattern-thumb.clear { --tag-h: 28px; align-items: flex-start; }
+.pattern-grid .color-chip.pattern-thumb.clear img { height: calc(100% - 28px); height: calc(100% - var(--tag-h)); }
 .color-meta b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .color-meta small { flex: none; }
 .mine-note { margin-top: 28px; }
@@ -750,11 +764,14 @@ a { color: inherit; }
 .viewer-head .title { min-width: 0; font-size: var(--title-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 只占一行，放不下用省略号（2026-12-05 定） */
 .viewer-close { flex: none; width: 32px; height: 32px; border: 0; border-radius: var(--radius-pill); background: var(--fill); color: var(--ink); display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
 .viewer-close:hover { background: var(--line); }
+.viewer-close { position: relative; }
+.viewer-close::after { content: ''; position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; } /* 点击区 44，看起来还是 32 */
 .viewer-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .viewer-facts { margin: 0; border-top: 1px solid var(--line); }
 .viewer-facts div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--text-m); }
 .viewer-facts dt { flex: none; color: var(--muted); }
 .viewer-facts dd { margin: 0; text-align: right; }
+.viewer-facts div:last-child dd { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 出处只占一行：折成两行会把下面的按钮顶下去 */
 .viewer-facts .seg { margin: -6px 0; } /* 尺寸滑块比文字高，不把这一行撑得比别的行高 */
 .viewer-facts a { color: var(--ink); text-underline-offset: 3px; }
 .viewer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } /* 三个按钮一行、一样宽一样高：看成品、改图纸、存相册（黑色）；网站和小工具同名（2026-12-05 定） */
@@ -816,7 +833,14 @@ a { color: inherit; }
 .color-grid button:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
 .color-grid button:active { transform: scale(0.98); }
 .color-chip { display: flex; align-items: flex-end; aspect-ratio: 4 / 3; padding: 8px 10px; border-radius: var(--radius-s); font-size: var(--text-xs); font-weight: 500; box-shadow: var(--edge-inset); }
-@supports not (aspect-ratio: 1) { .color-chip { min-height: 64px; } } /* 老安卓没有 aspect-ratio：色卡留个最小高度 */
+/* 老内核（Chrome 88、iOS 15 以前）没有 aspect-ratio：高度写 0，用上内边距撑（百分比按宽度算），图改成铺在里面 */
+@supports not (aspect-ratio: 1) {
+  .color-chip { height: 0; padding: calc(75% - 8px) 10px 8px; }
+  .color-chip.pattern-thumb { display: block; padding: 75% 0 0; }
+  .color-chip.pattern-thumb img { position: absolute; left: 8%; top: 10.667%; width: 84%; height: 78.667%; } /* 我的收藏：四周各留宽的 8% */
+  .pattern-grid .color-chip.pattern-thumb { padding-top: 100%; }
+  .pattern-grid .color-chip.pattern-thumb img { left: 0; top: 0; width: 100%; height: 100%; }
+}
 .color-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 10px 6px 4px; }
 .color-meta b { font-family: var(--mono); font-size: var(--text-l); font-weight: 500; }
 .color-meta small { font-family: var(--mono); font-size: var(--text-xs); color: var(--muted); }
@@ -1011,11 +1035,12 @@ textarea.prompt-text { display: block; width: 100%; border: 0; border-radius: 0;
   .field-head small { text-align: left; }
   .viewer { height: calc(100dvh - 24px); }
   /* 看图区高度跟着图纸比例走（大图纸差不多是正方形，四周各 20 内边距），最多 56% 屏高：不在图纸上下留一大块空白，一屏能看到底下的按钮 */
-  .viewer[open] { grid-template-columns: 1fr; grid-template-rows: max-content max-content; overflow: auto; } /* max-content：矮屏放不下时整体往下滚，看图区不会被压扁、盖住下面的信息 */
+  .viewer[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content max-content; overflow: auto; } /* max-content：矮屏放不下时整体往下滚，看图区不会被压扁、盖住下面的信息；列宽写 minmax(0, 1fr)：只写 1fr 时，不换行的长名字会把整列撑得比窗口宽 */
   .viewer-left { aspect-ratio: 1 / 1.04; max-height: 56dvh; }
   @supports not (aspect-ratio: 1) { .viewer-left { height: 100vw; max-height: 56vh; } }
   .viewer-info { gap: 12px; padding: 14px 16px 18px; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
   .viewer-facts div { padding: 8px 0; }
+  .viewer-facts div:first-child { min-height: 49px; } /* 有尺寸滑块时这一行就是 49：没有滑块的也一样高，翻页时下面的按钮不上下跳 */
   /* 小工具顶部有状态栏和小红书的按钮：大图窗口从它们下面开始；关闭按钮位置不变（标题右边），和「存相册」一样实心填充（浅色界面黑底白叉），往下滚也一直在 */
   .viewer[open] { top: var(--top-inset, 0px); bottom: auto; margin: 0 auto; height: calc(100vh - 12px); height: calc(var(--app-h, 100vh) - var(--top-inset, 0px) - 12px); }
   .viewer-close { background: var(--ink); color: var(--on-ink); }
@@ -1061,7 +1086,7 @@ textarea.prompt-text { display: block; width: 100%; border: 0; border-radius: 0;
 }
 
 /* 开始页：上次没收藏的图纸，问一句要不要接着改。放在标题右边，一行放不下就换到标题下面 */
-.start-head { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.start-head { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .draft-offer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px 10px 16px; max-width: 640px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-l); }
 .draft-offer span { margin-right: auto; }
 @media (max-width: 860px) {
@@ -1086,6 +1111,33 @@ textarea.prompt-text { display: block; width: 100%; border: 0; border-radius: 0;
   .tool-rail button { flex: 1 1 0; width: auto; min-width: 28px; }
   .tool-rail .rail-adjust, .tool-rail .rail-color { margin-left: 2px; }
 }
+/* 图标按钮的点击区补到 40 以上，看起来还是原来那么大：用一块透明的伪元素往外扩 */
+.theme-toggle, .page-actions .icon-only, .bead-collapse, .ring-grip { position: relative; }
+.theme-toggle::after, .page-actions .icon-only::after, .viewer-step::after { content: ''; position: absolute; top: -3px; right: -3px; bottom: -3px; left: -3px; } /* 多扩 1px：有描边的按钮从描边里面算起 */
+.bead-collapse::after { content: ''; position: absolute; top: -8px; right: -8px; bottom: -8px; left: -8px; }
+.ring-grip::after { content: ''; position: absolute; top: -6px; right: -10px; bottom: -6px; left: -12px; }
+/* 手指操作：这几处挨着别的按钮或会被裁掉，没法只扩点击区，按钮本身放大 */
+@media (pointer: coarse) {
+  .ref-head { gap: 0; padding: 0 0 0 4px; }
+  .ref-head span { min-width: 0; overflow: hidden; white-space: nowrap; } /* 小窗在手机上只有一百多宽：「原图」不折行 */
+  .ref-head button, .ref-win.min button { flex: none; width: 40px; height: 40px; }
+  .ref-win.min { padding: 0 0 0 4px; }
+  .ref-size::after { content: ''; position: absolute; right: 0; bottom: 0; width: 40px; height: 40px; }
+  .float-zoom button { width: 40px; }
+}
+@media (pointer: coarse) and (min-width: 861px) {
+  .bead-list li { grid-template-columns: minmax(0, 1fr) 40px; min-height: 40px; padding-right: 0; }
+  .bead-more { width: 40px; height: 40px; }
+}
+/* 老内核没有 flex gap，compat-css 只能给「第二个元素起」补间距；文字挨着图标或小字、折到第二行的，在这里单独补 */
+.no-flex-gap .chips button small { margin-left: 6px; }
+.no-flex-gap .color-tools .chips.folder-subs button small { margin-left: 2px; }
+.no-flex-gap .page-actions .btn-icon svg { margin-right: 4px; }
+.no-flex-gap .viewer-actions .btn.viewer-unstar { margin: 8px 0 0; }
+.no-flex-gap .folder-head .chips.folder-subs { margin-left: 6px; }
+/* 不占位置的元素（滚动条、遮罩、提示条）排在前面时，也会被当成「第一个」：它自己不该有间距，它后面那个也不该多一份 */
+.no-flex-gap .color-tools .sbar, .no-flex-gap .page-make .result .sheet-backdrop { margin: 0; }
+.no-flex-gap .page-make .result > .toast + * { margin-top: 0; }
 /* 横屏手机：图纸区按屏幕高度给，不跟着宽度算成一条 */
 @media (orientation: landscape) and (max-height: 520px) {
   .sheet-view, .sheet-view.zoomed { height: 70vh; height: calc(var(--app-h, 100vh) - var(--top-inset, 0px) - 64px - 24px); min-height: 220px; max-height: none; aspect-ratio: auto; }
@@ -1106,7 +1158,7 @@ textarea.prompt-text { display: block; width: 100%; border: 0; border-radius: 0;
   .page-make .result { display: flex; flex-direction: column; align-items: stretch; gap: 6px; height: calc(100vh - 59px - 9px); height: calc(var(--app-h, 100vh) - var(--top-inset, 0px) - 59px - 9px - env(safe-area-inset-bottom, 0px)); }
   .page-make .result-main { flex: 1; min-height: 0; gap: 6px; }
   .page-make .sheet-stage { flex: 1; min-height: 0; }
-  .page-make .sheet-view, .page-make .sheet-view.zoomed { flex: 1; min-height: 0; height: auto; max-height: none; aspect-ratio: auto; padding-bottom: 0; }
+  .page-make .sheet-view, .page-make .sheet-view.zoomed { flex: 1; min-height: 0; height: auto; max-height: none; aspect-ratio: auto; padding-bottom: 56px; } /* 底部留给悬浮按钮（高 44、离底 10）：图纸在它们上面居中，不被压住 */
   @supports not (aspect-ratio: 1) { .page-make .sheet-view, .page-make .sheet-view.zoomed { height: auto; max-height: none; } }
   .page-make .tool-rail { order: 2; margin: 6px 0 0; }
   .page-make .float-zoom { display: none; } /* 双指缩放就够了 */
@@ -1126,6 +1178,7 @@ textarea.prompt-text { display: block; width: 100%; border: 0; border-radius: 0;
   .page-make .page-actions .btn-icon.swap { width: auto; padding: 0 12px; gap: 4px; font-size: var(--text-s); } /* 「换图」带字：手机上也一眼看得出能换一张图重新生成 */
   .page-make .page-actions .btn.primary { padding: 0 14px; }
   .page-make .name-pop { position: absolute; top: calc(100% + 8px); bottom: auto; left: auto; right: 0; width: 260px; }
+  .page-make .star-wrap { position: static; } /* 收藏是最左边那个按钮，起名框跟它右对齐会伸出屏幕左边：改成跟整排按钮右对齐 */
   .page-make .toast { top: auto; bottom: 150px; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 
   /* 色号清单 → 底部一排色块：点一下用它画，再点一下换色 / 删掉 */
@@ -1148,11 +1201,11 @@ textarea.prompt-text { display: block; width: 100%; border: 0; border-radius: 0;
   /* 颜色数量、豆板尺寸：色块条右边两个小按钮，点开从底部升起 */
   .page-make .bead-merge { flex: none; gap: 4px; padding: 0; border: 0; }
   /* 两个按钮上下叠在色块条右边（2026-12-05 定），左边色块条能多放几个颜色 */
-  .page-make .bead-list { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w, auto); column-gap: 0; row-gap: 0; }
+  .page-make .bead-list { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--side-w, auto); column-gap: 0; row-gap: 0; }
   .page-make .bead-list ul { margin-right: 8px; }
   .page-make .bead-list ul { grid-column: 1; grid-row: 1 / span 2; }
   /* 和左边色卡同一个分量：不铺灰底、不用大圆角，字号字重和色号一样；一条很浅的竖线把色卡和设置分开；按下时才有浅灰底（2026-12-05 定） */
-  .page-make .bead-merge { grid-column: 2; padding: 0 var(--side-pad-r, 0px) 0 4px; border-left: 1px solid var(--line); }
+  .page-make .bead-merge { grid-column: 3; padding: 0 var(--side-pad-r, 0px) 0 4px; border-left: 1px solid var(--line); }
   .page-make .bead-merge-head { justify-content: space-between; width: 100%; min-height: 36px; padding: 0 4px 0 8px; border-radius: var(--radius-xs); background: none; }
   .page-make .bead-merge-head:active, .page-make .bead-merge-head:hover { background: var(--fill); }
   .page-make .bead-merge:not(.open) .bead-merge-head b, .page-make .bead-merge:not(.open) .bead-merge-head b small { font-size: var(--text-xs); font-weight: 600; }
@@ -1241,3 +1294,124 @@ textarea.prompt-text { display: block; width: 100%; border: 0; border-radius: 0;
 
 /* 触屏上不画焦点框：弹窗打开时浏览器会把焦点放到第一个按钮上，给它套一圈黑框（键盘用户才需要） */
 @media (pointer: coarse) { :focus-visible, .nav-links a:focus-visible { outline: none; } }
+
+/* P1-lib 开始 */
+/* ===== P1 图纸库：星露谷的分类行和小卡片、大图里的出处和素材名、搜不到时的热门词、备豆清单、选择条 ===== */
+/* 小卡片网格：几百个十几格的小素材，一行多放几个。列数不同，卡片本身和 .pattern-grid 一样 */
+.pattern-grid.mini { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 12px; }
+.pattern-grid.mini .color-chip.pattern-thumb.clear { --tag-h: 22px; }
+.pattern-grid.mini .pattern-tag { max-width: 92%; padding: 2px 8px 2px 10px; font-size: var(--text-s); } /* 卡片小，便签也小一号；放不下省略号，全名在悬停提示和大图标题里 */
+@media (max-width: 860px) { .pattern-grid.mini { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } }
+
+/* 自带分类的系列（星露谷物语）：标题一行有八个分类，放不下时只有分类自己横着滑，右边贴到屏幕边；
+   返回键、系列名、张数不跟着滑，一直在原来的位置（系列名太长就省略号，至少给分类留四成宽）。
+   分类是文字，看得见的高度不变；点击区上下各多 4px（滑动区自己上下多出 4px 来装它，再用负外边距收回去，不把工具条撑高） */
+.folder-head.wide .chips.folder-subs { flex: 1 1 0; min-width: 40%; overflow-x: auto; overflow-y: hidden; margin: -4px calc(-1 * var(--content-gutter)) -4px -4px; padding: 4px var(--content-gutter) 4px 0; scrollbar-width: none; overscroll-behavior-x: contain; }
+.folder-head.wide .chips.folder-subs::-webkit-scrollbar { display: none; }
+.folder-head.wide .chips.folder-subs::after { content: ''; flex: none; width: 2px; height: 1px; } /* 滑到头时右边留得出页边距（有的内核不把右内边距算进能滑的范围） */
+.no-flex-gap .folder-head.wide .chips.folder-subs { margin-left: 6px; } /* 上面那条整个重写了 margin，老内核补的间距要再补一次 */
+.color-tools .folder-head.wide .chips.folder-subs button { min-height: 40px; margin-top: -4px; margin-bottom: -4px; }
+@media (max-width: 430px) {
+  /* 手机上「← 全部系列」只留箭头，让出位置给分类；点击区 40×40，箭头还在原来的位置 */
+  .folder-head.wide .folder-up span { display: none; }
+  .folder-head.wide .btn.folder-up { flex: none; width: 40px; height: 40px; margin: -4px -4px -4px -14px; padding: 0; justify-content: center; }
+}
+.folder-note { margin-top: 28px; } /* 网格最下面的一行小字，和我的收藏底下那行同一个位置 */
+
+/* 大图：出处后面能点的合图短名（和「原图」链接一个样子）。点击区上下撑到 40，这一行不加高，翻页时下面的按钮不动 */
+.viewer-facts div:last-child dd.has-jump { overflow: visible; }
+.viewer-jump { position: relative; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.viewer-jump::after { content: ''; position: absolute; top: -12px; right: -8px; bottom: -12px; left: -4px; }
+/* 大图：合图上的素材名，一个名字一个小按钮，放不下换行，名字写全；搜不到时的热门词是同一种按钮。
+   间距用外边距不用 gap：换行以后老内核补不了行距 */
+.viewer-parts, .hot-words { display: flex; flex-wrap: wrap; }
+.viewer-parts { margin: -4px -6px -4px 0; }
+.hot-words { margin: 0 -6px 6px 0; }
+.viewer-parts button, .hot-words button { position: relative; flex: none; padding: 0 12px; border: 0; border-radius: var(--radius-pill); background: none; box-shadow: inset var(--ring-line); font-size: var(--text-m); font-weight: 500; color: var(--ink); white-space: nowrap; transition: background 0.15s var(--ease); }
+.viewer-parts button { min-height: 36px; margin: 4px 6px 4px 0; }
+.viewer-parts button::after { content: ''; position: absolute; top: -2px; right: 0; bottom: -2px; left: 0; } /* 点击区 40，看起来还是 36 */
+.hot-words button { min-height: 40px; margin: 0 6px 6px 0; padding: 0 14px; }
+.viewer-parts button:hover:not(:disabled), .hot-words button:hover { background: var(--fill); }
+.viewer-parts button:disabled { opacity: 1; cursor: default; box-shadow: none; padding: 0 6px; color: var(--muted); } /* 不单独出卡片的素材：只写名字，点不了 */
+.search-empty { display: flex; flex-direction: column; align-items: flex-start; }
+.search-empty .color-hint { margin-bottom: 12px; }
+
+/* 备豆清单：对话框里一行合计 + 色号表（和做豆图的色号清单同一种行），表在里面滚 */
+.ask.bead-total { width: min(420px, calc(100vw - 32px)); }
+.ask.bead-total .bead-total-sum { margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+.bead-total-list { list-style: none; margin: 0 0 16px; padding: 4px 2px; max-height: 60vh; overflow-y: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.bead-total-list .bead-row { padding: 6px 0; }
+.bead-total .ask-actions .btn:not(.link) { min-width: 76px; } /* 「复制」变成「已复制」时旁边的按钮不挪 */
+
+/* 选择条：最多四样东西（已选几张、全选、取消收藏、算豆子），最窄的手机上也放在一行里；离底边加上手机底部横条的高度 */
+.select-bar { max-width: calc(100vw - 16px); bottom: 24px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+.select-bar span.wide { min-width: 13.2em; } /* 按「已选 25 · 104 板 · 188 色」留宽：数字变了整条不左右挪 */
+.select-bar .btn[aria-pressed='true'], .select-bar .btn[aria-pressed='true']:hover:not(:disabled) { background: var(--fill); border-color: var(--ink); color: var(--ink); } /* 全选中：描一圈黑边，不和「算豆子」的黑底抢 */
+.select-toggle.on:hover:not(:disabled) { background: var(--ink); } /* 「完成」是黑底白字：鼠标停在上面、手机上点完之后（悬停会留着）不换成浅灰底，不然白字看不见 */
+@media (max-width: 389px) {
+  .select-bar span.wide { min-width: 12em; font-size: var(--text-s); } /* 最长那句在窄手机上也放得下，宽度照样留死 */
+}
+@media (max-width: 359px) {
+  .select-bar { gap: 6px; padding-left: 12px; }
+  .select-bar span { min-width: 0; margin-right: 0; }
+  .select-bar .btn { padding-left: 12px; padding-right: 12px; }
+  .select-bar .btn:not(.primary) { min-width: 0; }
+}
+/* P1-lib 结束 */
+/* P1-app 开始 */
+/* 首页：副标题已经说了「图片不上传」，页脚前半句在首页不说第二遍；别的页照旧 */
+.page-home .foot-local { display: none; }
+.hero-center .lede .phrase + .phrase::before { content: '\00a0\00a0'; } /* 宽屏两段排成一行，中间空一点 */
+/* 开拼：色号清单最下面一行的开关，右边是拼完的色数 / 总色数 */
+.bead-go { border-top: 1px solid var(--line); }
+.bead-go .switch-row { min-height: 44px; padding: 0 12px 0 14px; border-radius: 0; }
+.bead-go .switch-row b, .bead-go .switch-row small { font-size: var(--text-xs); }
+.bead-go .switch-row b { font-weight: 400; }
+.bead-go .switch-row small { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+/* 开着时图纸锁住：工具栏整条变灰，「⋯」、颜色数量、换尺寸都点不了 */
+.tool-rail.locked button:disabled { opacity: 0.38; cursor: default; }
+.tool-rail.locked button:disabled:not(.on):hover { background: none; color: var(--muted); }
+.bead-list.beading .bead-more { visibility: hidden; }
+.bead-list.beading .bead-merge-head:disabled { opacity: 0.45; cursor: default; }
+/* 拼完标记：色块上的 ✓。正在拼（再点一下就拼完）是空心的，看得到底下的颜色；拼完是实心的，整行变淡、颗数划掉 */
+.bead-list.beading .bead-swatch { position: relative; }
+.bead-tick { position: absolute; top: -1px; left: -1px; width: calc(100% + 2px); height: calc(100% + 2px); border-radius: 50%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.bead-tick path:first-child { stroke: var(--ink); stroke-width: 4.6; }
+.bead-tick path:last-child { stroke: var(--surface); stroke-width: 1.8; }
+.bead-list li.done .bead-tick { background: var(--ink); }
+.bead-list li.done .bead-tick path:first-child { stroke: none; }
+.bead-list li.done .bead-tick path:last-child { stroke: var(--on-ink); stroke-width: 2; }
+.bead-list li.done .bead-row b, .bead-list li.done .bead-row .num { opacity: 0.45; }
+.bead-list li.done .bead-row .num { text-decoration: line-through; }
+.bead-list li.bead-reset { display: block; padding: 0 6px; }
+.bead-list li.bead-reset:hover { background: none; }
+.bead-reset .btn { min-height: 40px; padding: 0 8px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.bead-reset .btn:disabled { opacity: 0.45; cursor: default; }
+@media (min-width: 1181px) {
+  .list-collapsed .bead-go, .list-collapsed .bead-reset { display: none; }
+}
+@media (max-width: 860px) {
+  /* 手机：副标题固定两行（第一段说做什么，第二段是让人放心的两个词），不看屏宽碰巧放不放得下 */
+  .hero-center .lede .phrase { display: block; }
+  .hero-center .lede .phrase + .phrase::before { content: none; }
+  /* 手机：色块条和右边两个小按钮之间单独一格，跨两行，和色块一样上下排。不占第三行，底部这一块不加高，图纸区不变矮；开没开拼都在同一个位置 */
+  .page-make .bead-go { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; display: flex; padding: 0 4px; border-top: 0; border-left: 1px solid var(--line); }
+  /* 放不下开关的滑块：上面是字、下面是数，开着时整格反白 */
+  .page-make .bead-go .switch-row { flex-direction: column; justify-content: center; align-items: center; width: auto; min-width: 46px; min-height: 0; padding: 0 2px; gap: 4px; border-radius: var(--radius-s); }
+  /* 两个小按钮各 36 高，点击区往外扩到 40（上面那个往上、下面那个往下，互不重叠） */
+  .page-make .bead-merge:not(.open) .bead-merge-head { position: relative; }
+  .page-make .bead-merge:not(.open) .bead-merge-head::after { content: ''; position: absolute; top: -4px; right: 0; bottom: 0; left: 0; }
+  .page-make .bead-merge:not(.open) .size-head::after { top: 0; bottom: -4px; }
+  .page-make .bead-go .switch-row b, .page-make .bead-go .switch-row small { font-size: var(--text-xs); white-space: nowrap; }
+  .page-make .bead-go .switch-row i { display: none; }
+  .page-make .bead-go .switch-row span { flex: none; }
+  .page-make .bead-go .switch-row[aria-checked='true'], .page-make .bead-go .switch-row[aria-checked='true']:hover:not(:disabled) { background: var(--ink); }
+  .page-make .bead-go .switch-row[aria-checked='true'] b, .page-make .bead-go .switch-row[aria-checked='true'] small { color: var(--on-ink); }
+  /* 编辑器的提示（「不够像？」、进度、建议）在图纸区下沿、悬浮按钮上面，不压住工具栏 */
+  .page-make .result > .toast { bottom: 220px; bottom: calc(220px + env(safe-area-inset-bottom, 0px)); }
+  .page-make .bead-list li.bead-reset { display: flex; align-items: center; padding: 0 2px; }
+}
+@media (max-width: 960px) and (orientation: landscape) and (max-height: 520px) {
+  .page-make .result > .toast { bottom: 24px; } /* 横屏是上下滚的长页，没有固定在底部的工具栏 */
+}
+/* P1-app 结束 */

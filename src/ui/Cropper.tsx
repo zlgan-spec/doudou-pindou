@@ -59,7 +59,10 @@ export function Cropper({ url, onDone, onCancel }: { url: string; onDone: (crop:
   return (
     <div className="cropper" role="dialog" aria-label="框出要做成图纸的部分">
       <div className="cropper-stage" ref={stageRef} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-        <img src={url} alt="" draggable={false} onLoad={e => setNat([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])}
+        {/* 浏览器显示不了的图（坏文件、不是图片、它不认的 HEIC）没法框：不停在一块黑屏上，按整张往下走，
+            读得了的（HEIC 另有解码）照常出图，读不了的由读图那一步报「读不出来」 */}
+        <img src={url} alt="" draggable={false} onError={() => onDone(null)}
+          onLoad={e => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; if (w > 0 && h > 0) setNat([w, h]); else onDone(null); }}
           style={view ? { left: view.left, top: view.top, width: view.w, height: view.h } : { visibility: 'hidden' }} />
         {style && (
           <div className="crop-box" style={style} onPointerDown={down('move')}>

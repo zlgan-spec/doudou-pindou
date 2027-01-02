@@ -37,7 +37,13 @@ export interface ExportRequest {
   fileName: string;
   /** codes：图上写不写色号。返回要存的每张图，第一张是总览 / 唯一一张 */
   build(codes: boolean): ExportImage[];
+  /** 存的是图纸还是成品图：渠道照它说存完的那句话；不给就和以前一样 */
+  kind?: SaveKind;
+  /** 发笔记时一起带上的另一种图（小工具版）。存成功之后空闲时才调用，不拖慢保存 */
+  other?: () => string[];
 }
+
+export type SaveKind = 'sheet' | 'finished';
 
 export interface NoteAction {
   label: string;
@@ -129,7 +135,7 @@ export interface Platform {
    * 一键存相册（小工具版）：图已经画好，点按钮时直接存，不再弹预览。
    * 平台要求由点击直接触发，所以必须在点击事件里同步调用。结果用提示条告诉用户。没有的渠道是 null，走 exportSheet
    */
-  quickSave: ((urls: string[]) => Promise<number>) | null;
+  quickSave: ((urls: string[], meta?: { kind?: SaveKind; other?: () => string[] }) => Promise<number>) | null;
   /** 订阅平台操作的结果提示 */
   onNote(fn: (note: Note) => void): () => void;
   /** 要挂在 App 里的渠道组件（小工具版：存相册预览弹窗）；没有就不挂 */

@@ -1,7 +1,7 @@
 {
   "name": "doudou-pindou",
   "private": true,
-  "version": "1.17.0",
+  "version": "1.18.0",
   "type": "module",
   "license": "MIT",
   "scripts": {
@@ -9,6 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "build:xhs": "tsc --noEmit -p tsconfig.xhs.json && vite build --mode xhs",
     "pack:xhs": "node scripts/pack-xhs.mjs",
+    "check:publish": "node scripts/check-publish.mjs",
+    "library:lock": "node scripts/library-lock.mjs",
     "preview": "vite preview --port 5191 --strictPort",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.xhs.json"

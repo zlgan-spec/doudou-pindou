@@ -12,7 +12,7 @@ This project is released under the MIT License (see `LICENSE`). It bundles or de
 
 ## ONNX Runtime Web
 
-- npm package `onnxruntime-web` (Microsoft), MIT License. Its WebAssembly runtime is copied to `public/ort/` at build time and served from this site.
+- npm package `onnxruntime-web` (Microsoft), MIT License. Its WebAssembly runtime is bundled into the site's `assets/` folder at build time and served from this site.
 
 ## Text tool fonts
 

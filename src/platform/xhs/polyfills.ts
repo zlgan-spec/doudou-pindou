@@ -1,6 +1,7 @@
 // 老安卓（Chrome 61）缺、但页面里实际用到的几个小功能：只补用到的，不引整套 polyfill。
 // - Array.prototype.flat / flatMap（Chrome 69）
 // - ResizeObserver（Chrome 64）：退化成「窗口大小变了 / 首次」时回调，够图纸区和导航量尺寸用
+// - Blob.arrayBuffer / Blob.text（Chrome 76）：选图后读文件头、导入图纸都要用，没有的话每张图都读不出来
 
 type AnyFn = (...a: unknown[]) => unknown;
 
@@ -61,6 +62,20 @@ if (typeof (window as { ResizeObserver?: unknown }).ResizeObserver !== 'function
     }
   }
   (window as { ResizeObserver?: unknown }).ResizeObserver = MiniResizeObserver;
+}
+
+if (typeof Blob !== 'undefined') {
+  const read = (how: 'readAsArrayBuffer' | 'readAsText') => function (this: Blob): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader[how](this);
+    });
+  };
+  const proto = Blob.prototype as { arrayBuffer?: unknown; text?: unknown };
+  if (typeof proto.arrayBuffer !== 'function') Object.defineProperty(proto, 'arrayBuffer', { configurable: true, writable: true, value: read('readAsArrayBuffer') });
+  if (typeof proto.text !== 'function') Object.defineProperty(proto, 'text', { configurable: true, writable: true, value: read('readAsText') });
 }
 
 export {};

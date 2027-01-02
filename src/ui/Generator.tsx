@@ -7,7 +7,7 @@ import { beadCount, contentBounds, legendOf, type Grid } from '../core/grid';
 import type { Mask } from '../core/image';
 import type { Reference } from './Editor';
 import type { RgbaImage } from '../core/image';
-import { resolveKind, type PatternInput, type PatternOptions } from '../core/pipeline';
+import { resolveKind, trimClear, trimForEnlarge, type PatternInput, type PatternOptions } from '../core/pipeline';
 import { recommendSize } from '../core/recommend';
 import { cutout, type CutoutResult } from './cutout';
 import { generateInBackground, warmUp } from './generate';
@@ -17,10 +17,11 @@ import { DEFAULT_SIZING, SizePicker, modeLabel, type Sizing } from './SizePicker
 import { readPattern } from './pngData';
 import { loadLibrary, refUrl } from './library';
 import { clearDraft, loadDraft, saveDraft, type Draft } from './draft';
-import { FileTooLargeError, isHeic, loadImage, MAX_FILE_BYTES } from './loadImage';
-import { askCrop } from './Cropper';
+import { FileTooLargeError, isHeic, loadImage, MAX_FILE_BYTES, readBundledImage, tooManyPixels } from './loadImage';
+import { askCrop, type CropRect } from './Cropper';
 import { platform } from '@platform';
 import { imageFromPaste } from './paste';
+import { loadProgress, saveProgress } from './beadProgress';
 import { createPattern, deletePattern, getPattern, listPatterns, subscribe, updatePattern, type PatternEntry } from './store';
 
 interface Source {
@@ -39,6 +40,8 @@ interface Props {
   /** 当前是不是在做豆图页（页面一直挂着，切走时顶栏不显示这页的按钮） */
   active?: boolean;
 }
+
+const TOO_LARGE = '图片太大（超过 30MB 或像素太多），先压缩一下或截个图再传';
 
 /** 原图里拿去出图的那块（主体蒙版或不透明区域的外框），按比例记，方便叠到任意尺寸的预览图上 */
 function subjectCrop(image: RgbaImage, mask: Mask | null): Reference['crop'] {
@@ -101,13 +104,18 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
     const box = libRef && contentBounds(libRef.grid);
     return libRef && box ? { url: refUrl(libRef.name), crop: { x: 0, y: 0, w: 1, h: 1 }, box } : null;
   }, [libRef]);
-  // 首页传来的图：先停在选尺寸这一步，选好再生成
+  // 首页拖进来、粘贴的图：等这一页换成开始页（旧图纸收走）后直接进裁剪，只点一次「生成图纸」
   const [pending, setPending] = useState<File | null>(null);
+  // 照片出的图不够像时提一句「提示词」：同一张原图只提一次，提示条被别的话占着就等空了再出
+  const [photoHint, setPhotoHint] = useState(false);
+  const hinted = useRef<Source | null>(null);
   // 当前图纸在"我的收藏"里的 id：只有用户点了收藏才有；收藏后的编辑自动跟着存
   const [patternId, setPatternId] = useState<string | null>(opened?.id || null); // 图纸库打开的 id 为空：还没收藏
   const [docName, setDocName] = useState(opened?.name && opened.name !== '未命名' ? opened.name : ''); // 空 = 还没起名，不用文件名
   // 从图纸库打开时的原样：没改过就还是图纸库那张
   const libOriginal = useRef(opened && !opened.id && opened.libId ? history?.present : undefined);
+  // 收藏时带上的图纸库编号和标签；换成别的图就不是那张了
+  const libMeta = useRef(opened ? { tags: opened.tags, libId: opened.libId } : null);
   const stage = useRef<HTMLElement>(null);
   useEffect(warmUp, []);
 
@@ -118,8 +126,7 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   const finishedPreview = useState(false);
   const cleanGrids = useRef(new WeakSet<Grid>());
   const edited = !!history && history.past.length > 0 && !cleanGrids.current.has(history.present.grid);
-  // 从"我的收藏"打开的没有原图：只能编辑，不能改尺寸 / 风格重新生成
-  // 没有原图、只有图纸：从「我的收藏」打开的，或拖回来的本站图纸 PNG。只能编辑，不能改尺寸风格重新生成
+  // 没有原图、只有图纸：从「我的收藏」、图纸库打开的，草稿，或拖回来的本站图纸 PNG。换尺寸要先补选原图
   const fromStore = !source && !!history;
 
   // 手机上编辑器是一屏放下的：生成完回到页面顶部，不往下滚（往下滚会把顶部顶到状态栏和小红书按钮下面）
@@ -166,7 +173,7 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   }, []);
   const resumeDraft = (d: Draft) => {
     requestId.current++;
-    lastOptions.current = { sizing: { ...sizing, mode: d.size }, style: d.style, removeBg };
+    shownOptions.current = lastOptions.current = { sizing: { ...sizing, mode: d.size }, style: d.style, removeBg };
     setSource(null);
     setSizing(v => ({ ...v, mode: d.size }));
     setStyle(d.style);
@@ -206,10 +213,22 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   const showLibStarred = !patternId && libStarred && !!history && history.present === libOriginal.current;
 
   // 在"我的收藏"页改了收藏 / 删除，这边同步
-  useEffect(() => subscribe(() => {
-    if (!patternId) return;
-    if (!getPattern(patternId)) setPatternId(null); // 在收藏页取消了收藏
-  }), [patternId]);
+  // 在收藏页取消了收藏就断开；点了「撤销」、这边还是那张图纸，就接回去，之后的修改和进度照旧存进收藏。
+  // 导入备份带回来的不接：那是文件里的内容，接上就会被这边的图纸盖掉
+  const lost = useRef<{ id: string; genId: number } | null>(null);
+  useEffect(() => subscribe(restored => {
+    if (patternId) {
+      if (getPattern(patternId)) return;
+      lost.current = { id: patternId, genId };
+      setPatternId(null);
+    } else if (lost.current && getPattern(lost.current.id)) {
+      if (restored && lost.current.genId === genId) setPatternId(lost.current.id);
+      lost.current = null;
+    }
+  }), [patternId, genId]);
+
+  const savedId = useRef(patternId);
+  savedId.current = patternId;
 
   // 每次生成有一个编号：生成中换了图或改了选项，旧结果回来时直接丢掉
   const requestId = useRef(0);
@@ -238,15 +257,35 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
     return generateInBackground(last.input, { ...last.options, maxColors: n, smooth });
   };
 
-  // again = 同一张原图换尺寸 / 抠图重新生成：还是这张图纸，名字和收藏都留着（收藏跟着换成新生成的）
-  const generate = useCallback(async (src: Source, sz: Sizing, styleId: StyleId, bg: boolean, again = false): Promise<void> => {
+  // 正在跑的那次生成。explicit = 刚选的图（换图、补选原图），原图和尺寸等生成好了才一起换上；否则是改选项触发的重新生成
+  const job = useRef<{ src: Source; sz: Sizing; style: StyleId; again: boolean; explicit: boolean } | null>(null);
+  const [resizing, setResizing] = useState(false); // 改选项触发的重新生成：尺寸还能接着点，以最后一次为准
+  // 眼前这张图纸是按什么选项出的：生成失败时选项退回它，图纸和选中的尺寸对得上
+  const shownOptions = useRef({ sizing, style, removeBg });
+
+  // again = 同一张图纸换尺寸 / 抠图重新生成：名字和收藏都留着（收藏跟着换成新生成的）
+  const generate = useCallback(async (src: Source, sz: Sizing, styleId: StyleId, bg: boolean, again = false, explicit = false): Promise<void> => {
     const id = ++requestId.current;
+    job.current = { src, sz, style: styleId, again, explicit };
+    setResizing(!explicit);
     setBusy(true);
     setError('');
+    setFitHint(null);
     setSlowCut(false);
+    // 没生成出来：旧图纸留着，选项退回旧图纸的（开始页上还没有图纸，选好的尺寸不动）
+    const fail = (message: string) => {
+      setError(message);
+      if (!historyNow.current) return;
+      lastOptions.current = shownOptions.current;
+      setSizing(shownOptions.current.sizing);
+      setStyle(shownOptions.current.style);
+      setRemoveBg(shownOptions.current.removeBg);
+    };
+    if (!again) setPhotoHint(false); // 换了一张图：上一张的提示不留
     try {
       // 自定义：图案放进宽 × 高；自适应的像素画按 1:1（最大到自定义上限）；其余按选的豆板
-      const pa = src.pixelArt;
+      const cells = trimClear(src.image);
+      const pa = src.pixelArt && { cols: cells.width, rows: cells.height };
       const fit = sz.mode === 'custom' ? { w: sz.w, h: sz.h }
         : sz.mode === 'auto' && pa ? { w: Math.min(pa.cols, MAX_CUSTOM_SIDE), h: Math.min(pa.rows, MAX_CUSTOM_SIDE) }
         : undefined;
@@ -255,12 +294,6 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
       const tooBig = !!pa && !!limit && (pa.cols > limit.w || pa.rows > limit.h);
       const image = tooBig ? src.original : src.image;
       const pixelArt = !!src.pixelArt && !tooBig;
-      if (tooBig && pa) {
-        const need = boardFor(pa.cols, pa.rows);
-        setFitHint({ cols: pa.cols, rows: pa.rows, need });
-      } else {
-        setFitHint(null);
-      }
       let mask = null;
       let note = '';
       if (bg) {
@@ -293,23 +326,30 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
       const rec = !fit && (sz.mode === 'auto' || sz.mode === 'custom') ? recommendSize(image, mask, kind, null) : null;
       const useFit = fit ?? (sz.mode === 'auto' ? rec?.fit : undefined);
       const sizeId: SizeId = useFit ? tierFor(useFit.w, useFit.h) : rec ? rec.size : sz.mode as SizeId;
-      const options: PatternOptions = { size: sizeId, style: styleId, fit: useFit };
-      let input: PatternInput = { image, mask, pixelArt, kind };
+      // 像素画选了固定豆板或自定义宽高：整数倍放大到放得下的最大，不然同一张图换块大板就缩成一小块
+      const options: PatternOptions = { size: sizeId, style: styleId, fit: useFit, enlarge: pixelArt && sz.mode !== 'auto' };
+      const board = useFit ?? { w: SIZES[sizeId].board, h: SIZES[sizeId].board };
+      const clear = trimClear(image);
+      // 保留背景的像素画：裁掉一圈白底就能多放大一倍的，裁
+      const tight = options.enlarge ? trimForEnlarge(clear, board.w, board.h) : { image: clear, x: 0, y: 0 };
+      let input: PatternInput = { image: mask ? image : tight.image, mask, pixelArt, kind };
       let grid = await generateInBackground(input, options);
       if (id !== requestId.current) return;
       if (mask && beadCount(grid) === 0) {
         // 抠完什么都不剩（主体太小或太碎），退回保留背景
-        input = { image, mask: null, pixelArt };
+        mask = null;
+        input = { image: tight.image, mask: null, pixelArt };
         grid = await generateInBackground(input, options);
         note = '没找到明显的主体，已保留背景。';
       }
-      lastInput.current = { input, options };
       if (id !== requestId.current) return;
-      if (beadCount(grid) === 0) {
-        setHistory(null);
-        setError('这张图里没有可以拼的内容，换一张试试');
-        return;
-      }
+      if (beadCount(grid) === 0) return fail('这张图里没有可以拼的内容，换一张试试');
+      lastInput.current = { input, options };
+      const saved = savedId.current;
+      // 收藏里的图纸补选原图重新生成：选的可能不是同一张图，另存一份，收藏里原来那份不动
+      const apart = again && explicit && !!saved;
+      if (apart) pendingStore.current?.();
+      else if (again && saved) saveProgress(saved, []); // 同一份图纸换了新图：格子都变了，拼完的色号重新记
       // 换尺寸、开关移除背景（again）时，镜像过的接着镜像
       const mirrored = again && !!historyNow.current?.present.mirrored;
       const shown = mirrored ? mirrorGrid(grid) : grid;
@@ -318,11 +358,28 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
       const box = contentBounds(grid);
       const full = (kind === 'photo' && !mask) || (kind === 'pixel' && !!box &&
         Math.max(box.right - box.left + 1, box.bottom - box.top + 1) > SIZES[sizeId].maxSubject);
-      setReference(box ? { url: src.previewUrl, crop: subjectCrop(image, mask), box } : null);
+      // 参考图对着图案：裁过白底的，只对留下的那块
+      const whole = subjectCrop(image, mask);
+      const crop = mask ? whole : { x: whole.x + tight.x / image.width, y: whole.y + tight.y / image.height, w: tight.image.width / image.width, h: tight.image.height / image.height };
+      setReference(box ? { url: src.previewUrl, crop, box } : null);
       setFullBoard(full);
       setGenId(n => n + 1);
       setBaseColors(legendOf(grid).length);
-      if (!again) {
+      if (tooBig && pa) setFitHint({ cols: pa.cols, rows: pa.rows, need: boardFor(pa.cols, pa.rows) });
+      // 自定义的宽高默认从这次的图案大小开始改
+      const settled = box && sz.mode !== 'custom' ? { ...sz, w: box.right - box.left + 1, h: box.bottom - box.top + 1 } : sz;
+      shownOptions.current = lastOptions.current = { sizing: settled, style: styleId, removeBg: bg };
+      setSource(src);
+      setSizing(settled);
+      setStyle(styleId);
+      if (apart) {
+        setPatternId(null); // 新的这份接着会自动收藏
+        setNote('新图纸另存了一份，原来那份还在「我的收藏」里');
+      } else if (again) autoSaved.current = src; // 补选了原图还是同一张图纸，取消过收藏的不再自动收回来
+      else {
+        setLibRef(null);
+        libOriginal.current = undefined;
+        libMeta.current = null;
         setDocName(''); // 文件名常常是一串乱码，不拿来当名字；用户在顶栏或收藏时再起
         setPatternId(null); // 新图片生成的图纸还没收藏
       }
@@ -333,14 +390,18 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
         const tall = b!.bottom - b!.top > b!.right - b!.left;
         note += `图比较${tall ? '瘦长' : '扁'}（最窄处只有 ${shortSide} 颗），可以重新选更大的豆板，或先把图裁到主体。`;
       }
-      // 自定义的宽高默认从这次的图案大小开始改
-      if (b && sz.mode !== 'custom') setSizing(v => (v.mode === sz.mode ? { ...v, w: b.right - b.left + 1, h: b.bottom - b.top + 1 } : v));
       setStatus(note);
+      if (kind === 'photo' && hinted.current !== src) {
+        hinted.current = src;
+        setPhotoHint(true);
+      }
     } catch (e) {
       if (id !== requestId.current) return;
-      setError(`生成失败：${e instanceof Error ? e.message : String(e)}。换一张图试试。`);
+      fail(`生成失败：${e instanceof Error ? e.message : String(e)}。换一张图试试。`);
     } finally {
       if (id === requestId.current) {
+        job.current = null;
+        setResizing(false);
         setBusy(false);
         setProgress('');
       }
@@ -354,11 +415,19 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
     const prev = lastOptions.current;
     const sameSize = prev.sizing.mode === sizing.mode && (sizing.mode !== 'custom' || (prev.sizing.w === sizing.w && prev.sizing.h === sizing.h));
     if (sameSize && prev.style === style && prev.removeBg === removeBg) return;
+    const running = job.current;
+    if (running?.explicit) { // 新图还在生成时关掉抠图：接着生成新图，不拿旧原图重来
+      lastOptions.current = { sizing, style, removeBg };
+      void generate(running.src, running.sz, running.style, removeBg, running.again, true);
+      return;
+    }
     if (!source || !history) {
       lastOptions.current = { sizing, style, removeBg };
       return;
     }
-    if (edited && !window.confirm('重新生成会丢掉你改过的内容，继续吗？')) {
+    // 上一次还没生成完又点了别的尺寸：刚才已经问过，不再问
+    const beaded = !!patternId && loadProgress(patternId).length > 0;
+    if ((edited || beaded) && !running && !window.confirm(`重新生成会丢掉${edited ? '你改过的内容' : ''}${edited && beaded ? '和' : ''}${beaded ? '开拼的进度' : ''}，继续吗？`)) {
       setSizing(prev.sizing);
       setStyle(prev.style);
       setRemoveBg(prev.removeBg);
@@ -366,18 +435,62 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
     }
     lastOptions.current = { sizing, style, removeBg };
     void generate(source, sizing, style, removeBg, true);
-  }, [sizing, style, removeBg, source, history, edited, generate]);
+  }, [sizing, style, removeBg, source, history, edited, patternId, generate]);
 
-  const openFile = async (file: File | undefined, asked = false) => {
-    if (!file) return;
+  /** 不是图片、太大的在这里拦下，并说明原因 */
+  const usable = async (file: File): Promise<boolean> => {
     if (!file.type.startsWith('image/') && !isHeic(file)) {
       setError('请选择图片文件（JPG、PNG、HEIC）');
-      return;
+      return false;
     }
     if (file.size > MAX_FILE_BYTES) {
       setError('图片超过 30MB，先压缩一下或截个图再传');
-      return;
+      return false;
     }
+    // 像素太多的图在这里就拦下：再往下裁剪窗会把整张图交给浏览器显示，内存小的手机等不到提示就卡住了
+    if (await tooManyPixels(file)) {
+      setError(TOO_LARGE);
+      return false;
+    }
+    return true;
+  };
+
+  /** 读图并生成。新图生成好之前旧图纸一直留着，读不出来、生成失败都不丢 */
+  const loadAndGenerate = async (file: File, crop: CropRect | null, sz: Sizing, styleId: StyleId, again: boolean) => {
+    const id = ++requestId.current; // 还在跑的生成不要了
+    job.current = null;
+    setResizing(false);
+    setBusy(true);
+    setError('');
+    setProgress('正在读取图片…');
+    try {
+      const { image, previewUrl, pixelArt, original } = await loadImage(file, crop);
+      if (id !== requestId.current) return;
+      await generate({ image, previewUrl, name: file.name, pixelArt, original }, sz, styleId, removeBg, again, true);
+    } catch (err) {
+      if (id !== requestId.current) return;
+      setError(err instanceof FileTooLargeError ? TOO_LARGE : '这张图读不出来，换一张试试。iPhone 照片读不了的话，可以先截图再上传。');
+      // 正在换尺寸时又选了这张：换尺寸那次已经不要了，选项退回眼前这张图纸的
+      if (historyNow.current) {
+        lastOptions.current = shownOptions.current;
+        setSizing(shownOptions.current.sizing);
+        setStyle(shownOptions.current.style);
+        setRemoveBg(shownOptions.current.removeBg);
+      }
+      setProgress('');
+      setBusy(false);
+    }
+  };
+
+  /** 换图时用多大的板：选着的固定豆板接着用；自定义宽高是照上一张图定的，回到自适应 */
+  const sizingForNew = (): Sizing => {
+    if (!history) return sizing;
+    if (source) return sizing.mode === 'custom' ? DEFAULT_SIZING : sizing;
+    return { ...DEFAULT_SIZING, mode: boardFor(history.present.grid.width, history.present.grid.height) ?? 'auto' };
+  };
+
+  const openFile = async (file: File | undefined, asked = false) => {
+    if (!file || !(await usable(file))) return;
     // 改过但没收藏的图纸，换图前问一句（收藏过的改动已经自动存了）
     if (!asked && edited && !patternId && !window.confirm('换图会丢掉当前图纸的修改，继续吗？')) return;
     // 开始页上还存着上次没收藏的草稿：新图纸生成后会顶掉它，先问一句，可以顺手收藏
@@ -391,7 +504,9 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
     const saved = await readPattern(file);
     if (saved) {
       requestId.current++; // 丢掉还在跑的生成
-      lastOptions.current = { sizing: { ...sizing, mode: saved.size }, style: saved.style, removeBg };
+      job.current = null;
+      setResizing(false);
+      shownOptions.current = lastOptions.current = { sizing: { ...sizing, mode: saved.size }, style: saved.style, removeBg };
       setSource(null);
       setSizing(v => ({ ...v, mode: saved.size }));
       setStyle(saved.style);
@@ -399,6 +514,8 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
       setDocName(saved.name);
       setPatternId(null);
       setLibRef(null); // 拖回来的图纸 PNG 不带原图
+      libOriginal.current = undefined;
+      libMeta.current = null;
       setHistory(startHistory({ grid: saved.grid, mirrored: saved.mirrored, cardLayer: saved.cardLayer }));
       setGenId(n => n + 1);
       setBusy(false);
@@ -408,18 +525,41 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
     // 先框一下要的部分（默认整张，直接点「生成图纸」就是不裁）；点取消就不换图
     const crop = await askCrop(file);
     if (crop === 'cancel') return;
+    await loadAndGenerate(file, crop, sizingForNew(), 'sticker', false); // 风格也不沿用上一张（拖回的 PNG 可能是写实风）
+  };
+
+  // 没有原图（草稿、收藏、图纸库、导入的图纸 PNG）时换尺寸：先要原图，按新尺寸从头生成；不想找原图就把图案直接搬到新板上
+  // lib = 图纸库自带原图，直接用那张，不用再选
+  const [resizeAsk, setResizeAsk] = useState<{ sz: Sizing; direct: () => void; lib: boolean } | null>(null);
+  const sourceInput = useRef<HTMLInputElement>(null);
+  const resizeTo = useRef<Sizing>(DEFAULT_SIZING);
+  const regenerateFromFile = async (file: File) => {
+    const sz = resizeTo.current;
+    if (!(await usable(file))) return;
+    // 选的是导出的图纸，不是原图：当成新的一份打开，原来那份收藏不动
+    if (await readPattern(file)) {
+      if (edited && !patternId && !window.confirm('换图会丢掉当前图纸的修改，继续吗？')) return;
+      await openFile(file, true);
+      setNote('这是导出的图纸，不是原图，已单独打开');
+      return;
+    }
+    const crop = await askCrop(file);
+    if (crop !== 'cancel') await loadAndGenerate(file, crop, sz, style, true);
+  };
+  const regenerateFromLib = async (ask: NonNullable<typeof resizeAsk>) => {
+    if (!libRef) return;
+    const id = ++requestId.current;
     setBusy(true);
+    setError('');
     setProgress('正在读取图片…');
     try {
-      const { image, previewUrl, pixelArt, original } = await loadImage(file, crop);
-      const src = { image, previewUrl, name: file.name, pixelArt, original };
-      setSource(src);
-      setHistory(null);
-      await generate(src, sizing, style, removeBg);
-    } catch (err) {
-      setError(err instanceof FileTooLargeError ? '图片太大（超过 30MB 或像素太多），先压缩一下或截个图再传' : '这张图读不出来，换一张试试。iPhone 照片读不了的话，可以先截图再上传。');
-      setProgress('');
+      const blob = await readBundledImage(refUrl(libRef.name));
+      if (id === requestId.current) await loadAndGenerate(new File([blob], libRef.name, { type: blob.type }), null, ask.sz, style, true);
+    } catch {
+      if (id !== requestId.current) return;
       setBusy(false);
+      setProgress('');
+      setResizeAsk({ ...ask, lib: false }); // 自带的原图读不到：改成让用户自己选
     }
   };
 
@@ -437,7 +577,6 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
     return () => window.clearTimeout(timer);
   }, [note]);
   const onPasteImage = (file: File) => {
-    setPending(null);
     if (!history) return void openFile(file);
     if (patternId) {
       void openFile(file, true);
@@ -466,6 +605,11 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
     if (await readPattern(file)) return openFile(file);
     if (edited && !patternId && !window.confirm('换图会丢掉当前图纸的修改，继续吗？')) return;
     requestId.current++;
+    job.current = null;
+    setResizing(false);
+    setBusy(false);
+    setProgress('');
+    setSizing(sizingForNew());
     setSource(null);
     setLibRef(null);
     setHistory(null);
@@ -478,6 +622,19 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   useEffect(() => {
     if (incoming) void receiveRef.current(incoming.file);
   }, [incoming]);
+  useEffect(() => {
+    if (!pending) return;
+    setPending(null);
+    void openFileRef.current(pending);
+  }, [pending]);
+
+  // 「不够像？」停 6 秒自己收起；进度、报错、别的建议在的时候让它们先
+  const showPhotoHint = photoHint && !!history && !busy && !error && !(fitHint && source) && !status;
+  useEffect(() => {
+    if (!showPhotoHint) return;
+    const t = window.setTimeout(() => setPhotoHint(false), 6000);
+    return () => window.clearTimeout(t);
+  }, [showPhotoHint]);
 
   const pick = () => !busy && fileInput.current?.click();
   // 收藏时可以顺便把名字传进来（编辑器里弹出的起名小框）
@@ -500,10 +657,27 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   };
   const addToStore = (nameNow: string) => {
     if (!history) return;
-    const doc = history.present;
-    const id = createPattern({ name: nameNow || '未命名', size: boardFor(doc.grid.width, doc.grid.height) ?? 'large', style, fullBoard, mirrored: doc.mirrored, grid: doc.grid, cardLayer: doc.cardLayer, tags: opened?.tags, libId: opened?.libId, ...(libRef ? { ref: libRef.name } : {}) });
+    const id = saveCopy(nameNow);
     if (!id) setError(platform.copy.storageFull('收藏不进去'));
     setPatternId(id);
+  };
+  /** 眼前这张图纸存成新的一份收藏，返回 id；存不下返回 null */
+  const saveCopy = (nameNow: string): string | null => {
+    if (!history) return null;
+    const doc = history.present;
+    return createPattern({ name: nameNow || '未命名', size: boardFor(doc.grid.width, doc.grid.height) ?? 'large', style, fullBoard, mirrored: doc.mirrored, grid: doc.grid, cardLayer: doc.cardLayer, ...libMeta.current, ...(libRef ? { ref: libRef.name } : {}) });
+  };
+  /** 不用原图，直接换板：放不下会缩小。收藏里的图纸先另存一份再换，原来那份不动 */
+  const swapBoard = (direct: () => void) => {
+    if (patternId) {
+      pendingStore.current?.();
+      const id = saveCopy(docName.trim());
+      if (!id) return setError(platform.copy.storageFull('没有换板，新的一份存不下'));
+      setPatternId(id);
+      setGenId(n => n + 1); // 新的一份，开拼的进度从头记
+      setNote('新图纸另存了一份，原来那份还在「我的收藏」里');
+    }
+    direct();
   };
   // 做出来的图纸自动存进「我的收藏」，之后的修改自动保存，不会因为换图、关页面丢掉（不想要了在收藏里取消）。
   // 每张新图（上传的图片、拖回的图纸 PNG、恢复的草稿）只自动存一次：换尺寸、调颜色更新的还是同一份；
@@ -550,14 +724,18 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   // 豆板尺寸：放在上传卡片顶部，先选再传图
   const sizeSeg = <SizePicker value={sizing} onChange={setSizing} disabled={busy} />;
   // 编辑器侧栏里的尺寸：有原图才能按新尺寸重新生成
-  const aspect = source ? (source.pixelArt ? source.pixelArt.cols / source.pixelArt.rows : source.image.width / source.image.height) : undefined;
+  const aspect = useMemo(() => {
+    if (!source) return undefined;
+    const { width, height } = trimClear(source.image);
+    return width / height;
+  }, [source]);
 
   if (!source && !fromStore) {
     return (
       <div className="start-screen">
         <header className="page-head start-head">
           <h1 className="title">将图片转为拼豆图</h1>
-          {draftOffer && !busy && !pending && (
+          {draftOffer && !busy && (
             <div className="draft-offer" role="status">
               <span>上次还有一张没收藏的图纸{draftOffer.name !== '未命名' ? `「${draftOffer.name}」` : ''}，要接着改吗？</span>
               <button className="btn link small" onClick={() => { clearDraft(); setDraftOffer(null); }}>不用</button>
@@ -565,18 +743,7 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
             </div>
           )}
         </header>
-        {pending && !busy ? (
-          <div className="pending">
-            {sizeSeg}
-            <p>已选好图片：<b>{pending.name}</b></p>
-            <div className="pending-actions">
-              <button className="btn link" onClick={() => { setPending(null); pick(); }}>换一张</button>
-              <button className="btn primary pill" onClick={() => { const f = pending; setPending(null); void openFile(f); }}>生成图纸</button>
-            </div>
-          </div>
-        ) : (
-          <UploadCard header={sizeSeg} onFile={f => { setPending(null); void openFile(f); }} busy={busy} progress={progress} />
-        )}
+        <UploadCard header={sizeSeg} onFile={f => void openFile(f)} busy={busy} progress={progress} />
         {fileInputEl}
         {error && <p className="error center">{error}</p>}
         {draftAsk && (
@@ -604,6 +771,17 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   return (
     <>
       {fileInputEl}
+      <input
+        ref={sourceInput}
+        type="file"
+        accept="image/*,.heic,.heif"
+        hidden
+        onChange={(e: ChangeEvent<HTMLInputElement>) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void regenerateFromFile(file);
+        }}
+      />
       <div className="layout">
         {/* 还在上传页（没有图纸）时，出错写在这里；有图纸以后所有提示都放在底部浮出的提示条里，不占图纸上方的位置 */}
         {!history && error && (
@@ -617,7 +795,7 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
               key={genId}
               finishedPreview={finishedPreview}
               history={history}
-              onHistory={setHistory}
+              onHistory={h => { if (!busy) setHistory(h); }} // 重新生成时先不收手改：新图一出来就会盖掉它
               style={style}
               fullBoard={fullBoard}
               starred={!!patternId || showLibStarred}
@@ -638,18 +816,43 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
                   这张像素画是 {fitHint.cols}×{fitHint.rows}，比{sizing.mode === 'custom' ? `自定义的 ${sizing.w}×${sizing.h}` : ` ${modeLabel(sizing.mode)} `}大，已缩小转换
                   {fitHint.need && <button onClick={() => setSizing(v => ({ ...v, mode: fitHint.need! }))}>换成 {SIZES[fitHint.need].label}</button>}
                 </>
-              ) : status || null}
+              ) : status ? status : showPhotoHint ? (
+                <>
+                  不够像？
+                  <button onClick={() => { setPhotoHint(false); window.location.hash = '#/prompts'; }}>提示词</button>
+                </>
+              ) : null}
               onToggleStar={toggleStar}
               colorRange={source && lastInput.current ? { base: baseColors, rich: rich?.genId === genId ? rich.grid : null, loadRich: requestRich, fewer: fewerColors, clean: cleanGrids.current } : undefined}
-              sizing={source ? { value: sizing, onChange: setSizing, aspect } : undefined}
+              sizing={source ? { value: sizing, onChange: setSizing, aspect, live: resizing } : undefined}
+              onResizeNoSource={(sz, direct) => setResizeAsk({ sz, direct, lib: !!libRef })}
               name={docName}
               onRename={rename}
+              progressId={patternId}
             />
           ) : (
             <div className={`empty ${busy ? 'busy' : ''}`}><p>{busy ? progress : ' '}</p></div>
           )}
         </main>
       </div>
+      {resizeAsk && (
+        <ReplaceAsk
+          key={String(resizeAsk.lib)}
+          title="换尺寸要用原图重新生成"
+          body={`${patternId ? '会另存一份，收藏里这份不动' : '手工改过的地方会重新来过'}。直接换板图案不会变大，放不下会缩小`}
+          saveLabel={resizeAsk.lib ? '用原图重新生成' : '选原图'}
+          replaceLabel="不用原图，直接换板"
+          onSave={() => {
+            const ask = resizeAsk;
+            setResizeAsk(null);
+            if (ask.lib) return void regenerateFromLib(ask);
+            resizeTo.current = ask.sz;
+            sourceInput.current?.click();
+          }}
+          onReplace={() => { swapBoard(resizeAsk.direct); setResizeAsk(null); }}
+          onCancel={() => setResizeAsk(null)}
+        />
+      )}
       {pasteAsk && (
         <ReplaceAsk
           title="用这张新图片重新生成？"
@@ -664,8 +867,8 @@ export function Generator({ opened, incoming = null, active = true }: Props) {
   );
 }
 
-/** 换新图会顶掉没收藏的图纸（编辑中粘贴新图、开始页上还有草稿）：先问一句 */
-function ReplaceAsk({ title, body, onSave, onReplace, onCancel }: { title: string; body: string; onSave: () => void; onReplace: () => void; onCancel: () => void }) {
+/** 换新图会顶掉没收藏的图纸（编辑中粘贴新图、开始页上还有草稿）、没有原图时换尺寸：先问一句 */
+function ReplaceAsk({ title, body, saveLabel = '收藏后再换', replaceLabel = '直接换', onSave, onReplace, onCancel }: { title: string; body: string; saveLabel?: string; replaceLabel?: string; onSave: () => void; onReplace: () => void; onCancel: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -679,8 +882,8 @@ function ReplaceAsk({ title, body, onSave, onReplace, onCancel }: { title: strin
       <p>{body}</p>
       <div className="ask-actions">
         <button className="btn link" onClick={() => dialog.current?.close()}>取消</button>
-        <button className="btn pill" onClick={onReplace}>直接换</button>
-        <button ref={primary} className="btn primary pill" onClick={onSave}>收藏后再换</button>
+        <button className="btn pill" onClick={onReplace}>{replaceLabel}</button>
+        <button ref={primary} className="btn primary pill" onClick={onSave}>{saveLabel}</button>
       </div>
     </dialog>
   );

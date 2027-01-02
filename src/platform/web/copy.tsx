@@ -6,12 +6,12 @@ const issues = <a href={`${REPO}/issues`} target="_blank" rel="noreferrer">GitHu
 
 export const copy: Copy = {
   storageFull: what => `浏览器空间满了，${what}。到「我的收藏」删掉几张，或先导出备份。`,
-  crashHint: '刷新一下通常就好了。如果一直这样，可能是浏览器里存的收藏数据坏了，可以在浏览器设置里清除本站数据后再试。',
+  crashHint: '刷新一下通常就好了。一直这样的话，换个浏览器打开；收藏还在这个浏览器里，不要清除网站数据。',
   uploadHint: '拖入、粘贴图片，或点击',
-  exportLabel: '存相册',
-  exportingLabel: '正在保存…',
+  exportLabel: '下载',
+  exportingLabel: '正在下载…',
   exportTitle: '下载高清图纸 PNG，拖回来能接着改',
-  sheetExportLabel: '存相册',
+  sheetExportLabel: '下载',
   viewerHint: '',
   viewerHintSizes: () => '记得先选豆板尺寸哦',
   mineNote: '收藏只保存在当前浏览器，换设备前先导出备份',
@@ -90,6 +90,6 @@ export const copy: Copy = {
       },
     ],
   },
-  footer: <>图片只在你的浏览器里处理，不会上传 · <a href={REPO} target="_blank" rel="noreferrer">GitHub</a> · <a href="#/terms">用户协议</a></>, // 组件和字体的出处、协议写在用户协议「06 · 开源与商标」
+  footer: <><span className="foot-local">图片只在你的浏览器里处理，不会上传 · </span><a href={REPO} target="_blank" rel="noreferrer">GitHub</a> · <a href="#/terms">用户协议</a></>, // 组件和字体的出处、协议写在用户协议「06 · 开源与商标」；首页副标题已经说了「图片不上传」，前半句在首页不显示（styles.css）
   repoUrl: REPO,
 };
